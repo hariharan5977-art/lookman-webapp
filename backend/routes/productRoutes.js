@@ -140,6 +140,16 @@ router.get('/datasheet-download', (req, res) => {
     return res.status(400).json({ success: false, message: 'url query parameter is required' });
   }
 
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(rawUrl);
+  } catch {
+    return res.status(400).json({ success: false, message: 'Invalid datasheet URL' });
+  }
+  if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') {
+    return res.status(400).json({ success: false, message: 'Unsupported datasheet URL protocol' });
+  }
+
   const driveMatch = rawUrl.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
                      rawUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/) ||
                      rawUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
@@ -150,7 +160,7 @@ router.get('/datasheet-download', (req, res) => {
     return res.redirect(302, directUrl);
   }
 
-  return res.redirect(302, rawUrl);
+  return res.redirect(302, parsedUrl.toString());
 });
 
 // GET /api/products/:id/datasheet - Download the PDF stored with a product

@@ -155,7 +155,7 @@ export default function ContactPage({ onOpenQuoteWithDetails }) {
                       <a
                         href="https://maps.google.com/?q=Lookman+Distribution+Private+Ltd+CIT+Nagar+Nandanam+Chennai"
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-xs font-bold text-[#ea0004] hover:underline mt-2 cursor-pointer"
                       >
                         <span>Open in Google Maps</span>
@@ -170,19 +170,16 @@ export default function ContactPage({ onOpenQuoteWithDetails }) {
                       <Phone size={18} />
                     </div>
                     <div>
-                      <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Direct Hotline &amp; Landline</span>
+                      <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Direct Hotline &amp; WhatsApp</span>
                       <a 
                         href="tel:+917845368666" 
                         className="font-bold text-slate-900 text-sm sm:text-base hover:text-[#ea0004] transition-colors block mt-0.5"
                       >
                         +91 78453 68666
                       </a>
-                      <a 
-                        href="tel:+919840012345" 
-                        className="text-xs text-slate-500 hover:text-[#ea0004] transition-colors block"
-                      >
-                        +91 98400 12345 (Sales Support)
-                      </a>
+                      <span className="text-xs text-slate-500 block">
+                        Sales &amp; Technical Support (Call / WhatsApp)
+                      </span>
                     </div>
                   </div>
 
@@ -228,9 +225,9 @@ export default function ContactPage({ onOpenQuoteWithDetails }) {
                 {/* WhatsApp Quick Action Button */}
                 <div className="mt-6 pt-5 border-t border-slate-100">
                   <a
-                    href="https://wa.me/919840012345?text=Hello%20Lookman%20Team%2C%20I%20am%20interested%20in%20your%20CCTV%20Security%20Solutions."
+                    href="https://wa.me/917845368666?text=Hello%20Lookman%20Team%2C%20I%20am%20interested%20in%20your%20CCTV%20Security%20Solutions."
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl text-white font-heading font-bold text-sm bg-[#25D366] hover:bg-[#20ba5a] transition-all shadow-md cursor-pointer"
                   >
                     <MessageSquare size={17} />

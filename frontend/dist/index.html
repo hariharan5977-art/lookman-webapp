@@ -2,11 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="alternate icon" type="image/png" href="/lookman_logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Lookman Distribution</title>
-
     <!-- Google Tag Manager -->
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
     new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
@@ -14,85 +10,31 @@
     'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
     })(window,document,'script','dataLayer','GTM-KQRVMS5W');</script>
     <!-- End Google Tag Manager -->
-
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=GTM-KQRVMS5W"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'GTM-KQRVMS5W');
-    </script>
-
-    <!-- Anti-Inspection & DevTools Shield -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" type="image/png" href="/lookman_logo.png" />
+    <title>Lookman Distribution</title>
+    <!-- Early Anti-Inspection Capture Guard -->
     <script>
       (function() {
-        // Disable right-click context menu
         document.addEventListener('contextmenu', function(e) {
           e.preventDefault();
           return false;
-        }, { capture: true });
-
-        // Disable keyboard shortcuts for DevTools, inspection, source viewing, and saving
-        document.addEventListener('keydown', function(e) {
-          var target = e.target;
-          var isInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
-          var isCtrlOrMeta = e.ctrlKey || e.metaKey;
-          var isShift = e.shiftKey;
-          var isAlt = e.altKey;
+        }, true);
+        window.addEventListener('keydown', function(e) {
           var key = (e.key || '').toUpperCase();
-          var keyCode = e.keyCode || e.which;
-
-          // Block F12
-          if (key === 'F12' || keyCode === 123) {
+          var code = e.keyCode || e.which || 0;
+          var ctrl = e.ctrlKey || e.metaKey;
+          if (
+            key === 'F12' || code === 123 ||
+            (ctrl && e.shiftKey && (key === 'I' || key === 'J' || key === 'C' || key === 'K' || key === 'E' || key === 'S')) ||
+            (ctrl && e.altKey && (key === 'I' || key === 'J' || key === 'C' || key === 'U')) ||
+            (ctrl && !e.shiftKey && !e.altKey && (key === 'U' || key === 'S'))
+          ) {
             e.preventDefault();
             e.stopPropagation();
             return false;
           }
-
-          // Block Ctrl+Shift+I / J / C / K (DevTools & Console)
-          if (isCtrlOrMeta && isShift && (key === 'I' || key === 'J' || key === 'C' || key === 'K' || keyCode === 73 || keyCode === 74 || keyCode === 67 || keyCode === 75)) {
-            e.preventDefault();
-            e.stopPropagation();
-            return false;
-          }
-
-          // Block Mac Cmd+Opt+I / J / C / U
-          if (isAlt && isCtrlOrMeta && (key === 'I' || key === 'J' || key === 'C' || key === 'U' || keyCode === 73 || keyCode === 74 || keyCode === 67 || keyCode === 85)) {
-            e.preventDefault();
-            e.stopPropagation();
-            return false;
-          }
-
-          // Block Ctrl+U (View Source)
-          if (isCtrlOrMeta && (key === 'U' || keyCode === 85)) {
-            e.preventDefault();
-            e.stopPropagation();
-            return false;
-          }
-
-          // Block Ctrl+S (Save Page) unless typing in input
-          if (isCtrlOrMeta && (key === 'S' || keyCode === 83) && !isInput) {
-            e.preventDefault();
-            e.stopPropagation();
-            return false;
-          }
-        }, { capture: true });
-
-        // Prevent dragging images
-        document.addEventListener('dragstart', function(e) {
-          if (e.target && e.target.nodeName === 'IMG') {
-            e.preventDefault();
-            return false;
-          }
-        }, { capture: true });
-
-        // Anti-debugger protection in non-local environments
-        if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-          setInterval(function() {
-            (function() { return false; }['constructor']('debugger')());
-          }, 500);
-        }
+        }, true);
       })();
     </script>
     <script>
@@ -133,14 +75,14 @@
         }
       })();
     </script>
-    <script type="module" crossorigin src="/assets/index-CoV5U5ca.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-S3GzAxPo.css">
+    <script type="module" crossorigin src="/assets/index-BTnBMi-M.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-hL03wzpg.css">
   </head>
   <body>
     <!-- Google Tag Manager (noscript) -->
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KQRVMS5W"
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
-    <div id="root"></div>
+    <div id="root"></div>
   </body>
 </html>

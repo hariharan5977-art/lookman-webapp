@@ -3,9 +3,6 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0b0f17">
-  <title>Lookman AI - Dedicated Conversational Intelligence</title>
-
   <!-- Google Tag Manager -->
   <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
   new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
@@ -13,78 +10,85 @@
   'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
   })(window,document,'script','dataLayer','GTM-KQRVMS5W');</script>
   <!-- End Google Tag Manager -->
-
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=GTM-KQRVMS5W"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'GTM-KQRVMS5W');
-  </script>
+  <meta name="theme-color" content="#0b0f17">
+  <title>Lookman AI - Dedicated Conversational Intelligence</title>
 
   <!-- Anti-Inspection & DevTools Shield -->
   <script>
     (function() {
-      document.addEventListener('contextmenu', function(e) {
-        e.preventDefault();
-        return false;
-      }, { capture: true });
-
-      document.addEventListener('keydown', function(e) {
-        var target = e.target;
-        var isInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
-        var isCtrlOrMeta = e.ctrlKey || e.metaKey;
-        var isShift = e.shiftKey;
-        var isAlt = e.altKey;
-        var key = (e.key || '').toUpperCase();
-        var keyCode = e.keyCode || e.which;
-
-        if (key === 'F12' || keyCode === 123) {
-          e.preventDefault();
-          e.stopPropagation();
-          return false;
-        }
-
-        if (isCtrlOrMeta && isShift && (key === 'I' || key === 'J' || key === 'C' || key === 'K' || keyCode === 73 || keyCode === 74 || keyCode === 67 || keyCode === 75)) {
-          e.preventDefault();
-          e.stopPropagation();
-          return false;
-        }
-
-        if (isAlt && isCtrlOrMeta && (key === 'I' || key === 'J' || key === 'C' || key === 'U' || keyCode === 73 || keyCode === 74 || keyCode === 67 || keyCode === 85)) {
-          e.preventDefault();
-          e.stopPropagation();
-          return false;
-        }
-
-        if (isCtrlOrMeta && (key === 'U' || keyCode === 85)) {
-          e.preventDefault();
-          e.stopPropagation();
-          return false;
-        }
-
-        if (isCtrlOrMeta && (key === 'S' || keyCode === 83) && !isInput) {
-          e.preventDefault();
-          e.stopPropagation();
-          return false;
-        }
-      }, { capture: true });
-
-      document.addEventListener('dragstart', function(e) {
-        if (e.target && e.target.nodeName === 'IMG') {
-          e.preventDefault();
-          return false;
-        }
-      }, { capture: true });
-
-      if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-        setInterval(function() {
-          (function() { return false; }['constructor']('debugger')());
-        }, 500);
+      var GUARD_ID = 'lookman-inspect-guard';
+      var isLocked = false;
+      function isEditable(t) {
+        return !!(t && t.closest && t.closest('input, textarea, select, [contenteditable="true"]'));
       }
+      function detectDocked() {
+        if (!window.outerWidth || !window.outerHeight || !window.innerWidth || !window.innerHeight) return false;
+        var wDiff = window.outerWidth - window.innerWidth;
+        var hDiff = window.outerHeight - window.innerHeight;
+        var wRatio = window.outerWidth / window.innerWidth;
+        var hRatio = window.outerHeight / window.innerHeight;
+        return (wDiff > 160 && (wRatio - hRatio) > 0.14) || (hDiff > 220 && (hRatio - wRatio) > 0.14);
+      }
+      function detectDebugger() {
+        if (navigator.webdriver || document.visibilityState !== 'visible') return false;
+        var s = performance.now();
+        try { (function(){}).constructor('debugger')(); } catch (_) { return false; }
+        return (performance.now() - s) > 100;
+      }
+      function showGuard() {
+        if (!isLocked) {
+          isLocked = true;
+          try { console.clear(); } catch (_) {}
+        }
+        if (!document.getElementById(GUARD_ID) && document.body) {
+          var d = document.createElement('div');
+          d.id = GUARD_ID;
+          d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:rgba(10,15,30,0.98);color:#fff;font-family:Inter,-apple-system,sans-serif;user-select:none;';
+          d.innerHTML = '<div style="max-width:440px;padding:28px;border-radius:18px;background:#12182b;border:1px solid rgba(234,0,4,0.45)"><h2 style="margin:0 0 8px;font-size:20px;font-weight:800">Inspection Is Disabled</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#cbd5e1">Developer tools and page inspection are restricted on Lookman AI. Please close Developer Tools to continue.</p></div>';
+          document.body.appendChild(d);
+        }
+      }
+      function hideGuard() {
+        if (!isLocked) return;
+        isLocked = false;
+        var el = document.getElementById(GUARD_ID);
+        if (el) el.remove();
+      }
+      document.addEventListener('contextmenu', function(e) { e.preventDefault(); return false; }, true);
+      window.addEventListener('keydown', function(e) {
+        var key = (e.key || '').toUpperCase();
+        var code = e.keyCode || e.which || 0;
+        var ctrl = e.ctrlKey || e.metaKey;
+        if (
+          key === 'F12' || code === 123 ||
+          (ctrl && e.shiftKey && (key === 'I' || key === 'J' || key === 'C' || key === 'K' || key === 'E' || key === 'S')) ||
+          (ctrl && e.altKey && (key === 'I' || key === 'J' || key === 'C' || key === 'U')) ||
+          (ctrl && !e.shiftKey && !e.altKey && (key === 'U' || key === 'S'))
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+      }, true);
+      document.addEventListener('dragstart', function(e) { if (!isEditable(e.target)) e.preventDefault(); }, true);
+      document.addEventListener('selectstart', function(e) { if (!isEditable(e.target)) e.preventDefault(); }, true);
+      ['copy', 'cut'].forEach(function(evt) {
+        document.addEventListener(evt, function(e) { if (!isEditable(e.target)) e.preventDefault(); }, true);
+      });
+      window.addEventListener('resize', function() {
+        if (detectDocked()) showGuard();
+        else if (isLocked && !detectDebugger()) hideGuard();
+      });
+      setInterval(function() {
+        if (detectDocked() || detectDebugger()) showGuard();
+        else hideGuard();
+      }, 1500);
     })();
   </script>
+  <style>
+    html, body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    input, textarea, select, [contenteditable="true"] { user-select: text; -webkit-user-select: text; }
+  </style>
 
   <link rel="stylesheet" href="css/chat.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛡️</text></svg>">

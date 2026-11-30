@@ -91,7 +91,7 @@ export default function Footer({ onSelectCategory, onOpenContact, onOpenAdmin })
                 <a
                   href="https://facebook.com"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="footer-social-btn"
                   aria-label="Facebook"
                   title="Follow us on Facebook"
@@ -103,7 +103,7 @@ export default function Footer({ onSelectCategory, onOpenContact, onOpenAdmin })
                 <a
                   href="https://x.com"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="footer-social-btn"
                   aria-label="X (Twitter)"
                   title="Follow us on X"
@@ -224,7 +224,7 @@ export default function Footer({ onSelectCategory, onOpenContact, onOpenAdmin })
                       </svg>
                     </div>
                     <div className="footer-contact-text">
-                      <span className="footer-contact-label">Phone Support</span>
+                      <span className="footer-contact-label">Phone &amp; WhatsApp</span>
                       <span className="footer-contact-val">+91 78453 68666</span>
                     </div>
                   </a>

@@ -80,9 +80,12 @@ export default function DedicatedSafetySection({ onOpenContact }) {
                 Schedule Site Assessment <ChevronRight size={16} />
               </button>
               
-              <div className="flex items-center gap-2 text-xs font-mono-code font-bold text-slate-700">
+              <a
+                href="tel:+917845368666"
+                className="flex items-center gap-2 text-xs font-mono-code font-bold text-slate-700 hover:text-[#E63946] transition-colors"
+              >
                 <Phone size={14} className="text-[#E63946]" /> Helpline: +91 78453 68666
-              </div>
+              </a>
             </div>
           </div>
 
