@@ -5,10 +5,95 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b0f17">
   <title>Lookman AI - Dedicated Conversational Intelligence</title>
+
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-KQRVMS5W');</script>
+  <!-- End Google Tag Manager -->
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=GTM-KQRVMS5W"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'GTM-KQRVMS5W');
+  </script>
+
+  <!-- Anti-Inspection & DevTools Shield -->
+  <script>
+    (function() {
+      document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        return false;
+      }, { capture: true });
+
+      document.addEventListener('keydown', function(e) {
+        var target = e.target;
+        var isInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+        var isCtrlOrMeta = e.ctrlKey || e.metaKey;
+        var isShift = e.shiftKey;
+        var isAlt = e.altKey;
+        var key = (e.key || '').toUpperCase();
+        var keyCode = e.keyCode || e.which;
+
+        if (key === 'F12' || keyCode === 123) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+
+        if (isCtrlOrMeta && isShift && (key === 'I' || key === 'J' || key === 'C' || key === 'K' || keyCode === 73 || keyCode === 74 || keyCode === 67 || keyCode === 75)) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+
+        if (isAlt && isCtrlOrMeta && (key === 'I' || key === 'J' || key === 'C' || key === 'U' || keyCode === 73 || keyCode === 74 || keyCode === 67 || keyCode === 85)) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+
+        if (isCtrlOrMeta && (key === 'U' || keyCode === 85)) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+
+        if (isCtrlOrMeta && (key === 'S' || keyCode === 83) && !isInput) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+      }, { capture: true });
+
+      document.addEventListener('dragstart', function(e) {
+        if (e.target && e.target.nodeName === 'IMG') {
+          e.preventDefault();
+          return false;
+        }
+      }, { capture: true });
+
+      if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+        setInterval(function() {
+          (function() { return false; }['constructor']('debugger')());
+        }, 500);
+      }
+    })();
+  </script>
+
   <link rel="stylesheet" href="css/chat.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛡️</text></svg>">
 </head>
 <body>
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KQRVMS5W"
+  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
 
   <!-- Mobile Drawer Backdrop -->
   <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="closeSidebar()" aria-hidden="true"></div>

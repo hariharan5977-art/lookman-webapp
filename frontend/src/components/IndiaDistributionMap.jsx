@@ -14,7 +14,7 @@ const HUBS = {
     label: 'Chennai HQ',
     state: 'Tamil Nadu',
     stateId: 'tn',
-    phone: '+91 44 4798 2947',
+    phone: '+91 78453 68666',
     x: 242,
     y: 564,
     isHQ: true,

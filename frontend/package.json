@@ -11,10 +11,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@tensorflow-models/coco-ssd": "^2.2.3",
     "@mediapipe/face_detection": "^0.4.1646425229",
     "@svg-maps/india": "^2.0.0",
     "@tailwindcss/vite": "^4.3.3",
+    "@tensorflow-models/coco-ssd": "^2.2.3",
+    "@tensorflow/tfjs": "^4.22.0",
     "jszip": "^3.10.2",
     "lucide-react": "^1.33.0",
     "pdfjs-dist": "^6.4.299",
@@ -23,7 +24,6 @@
     "react-dom": "^19.2.8",
     "sharp": "^0.35.3",
     "tailwindcss": "^4.3.3",
-    "@tensorflow/tfjs": "^4.22.0",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {

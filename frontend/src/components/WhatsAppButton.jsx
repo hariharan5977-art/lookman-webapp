@@ -1,7 +1,7 @@
 import React from 'react';
 
 export default function WhatsAppButton() {
-  const phoneNumber = '914447982947';
+  const phoneNumber = '917845368666';
   const message = encodeURIComponent('Hello Lookman Security, I would like to know more about your security solutions.');
   const whatsappUrl = `https://wa.me/${phoneNumber}?text=${message}`;
   const lookmanAiUrl = import.meta.env.VITE_LOOKMAN_AI_URL || '/lookman-ai/index.html';

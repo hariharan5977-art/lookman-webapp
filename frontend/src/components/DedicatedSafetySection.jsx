@@ -81,7 +81,7 @@ export default function DedicatedSafetySection({ onOpenContact }) {
               </button>
               
               <div className="flex items-center gap-2 text-xs font-mono-code font-bold text-slate-700">
-                <Phone size={14} className="text-[#E63946]" /> Helpline: +91 44 4798 2947
+                <Phone size={14} className="text-[#E63946]" /> Helpline: +91 78453 68666
               </div>
             </div>
           </div>

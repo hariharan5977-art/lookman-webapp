@@ -89,7 +89,7 @@ export default function FaqSection({ onOpenContact }) {
               <div className="space-y-3 pt-2 text-xs font-mono-code">
                 <div className="flex items-center gap-3 bg-slate-50 p-3.5 rounded-xl border border-gray-200">
                   <Phone size={16} className="text-[#E63946]" />
-                  <span className="font-bold text-slate-900">+91 44 4798 2947</span>
+                  <span className="font-bold text-slate-900">+91 78453 68666</span>
                 </div>
                 <div className="flex items-center gap-3 bg-slate-50 p-3.5 rounded-xl border border-gray-200">
                   <Mail size={16} className="text-[#E63946]" />

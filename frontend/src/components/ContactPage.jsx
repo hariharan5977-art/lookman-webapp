@@ -172,10 +172,10 @@ export default function ContactPage({ onOpenQuoteWithDetails }) {
                     <div>
                       <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Direct Hotline &amp; Landline</span>
                       <a 
-                        href="tel:+914447982947" 
+                        href="tel:+917845368666" 
                         className="font-bold text-slate-900 text-sm sm:text-base hover:text-[#ea0004] transition-colors block mt-0.5"
                       >
-                        +91 44 4798 2947
+                        +91 78453 68666
                       </a>
                       <a 
                         href="tel:+919840012345" 
