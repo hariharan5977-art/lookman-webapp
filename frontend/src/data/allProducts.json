@@ -10,7 +10,7 @@
       "Color Audio",
       "2MP"
     ],
-    "price": 0,
+    "price": 1450,
     "image": "/color_on_bullet_hd.png",
     "datasheetPdf": "/CO-H-2BFDML(V).pdf",
     "datasheetPdfName": "CO-H-2BFDML(V)_datasheet.pdf",
@@ -69,7 +69,9 @@
       "language": "English",
       "angleAdjustment": "Pan: 0°~360°; Tilt: 0°~80°; Rotation: 0°~360°"
     },
-    "productCode": "CO-H-2BFDML(V)"
+    "productCode": "CO-H-2BFDML(V)",
+    "mrp": 1850,
+    "stock": 40
   },
   {
     "id": "CO-H-2DFDML(V)",
@@ -82,7 +84,7 @@
       "Color Audio",
       "2MP"
     ],
-    "price": 0,
+    "price": 1390,
     "image": "/color_on_turret_hd.png",
     "datasheetPdf": "/CO-H-2DFDML(V).pdf",
     "datasheetPdfName": "CO-H-2DFDML(V)_datasheet.pdf",
@@ -141,6 +143,8 @@
       "language": "English",
       "angleAdjustment": "Pan: 0°~360°; Tilt: 0°~75°; Rotation: 0°~360°"
     },
-    "productCode": "CO-H-2DFDML(V)"
+    "productCode": "CO-H-2DFDML(V)",
+    "mrp": 1790,
+    "stock": 45
   }
 ]

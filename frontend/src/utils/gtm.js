@@ -8,6 +8,8 @@ const VIEW_TITLES = {
   brands: 'Brands | Lookman Distribution',
   contact: 'Contact Us | Lookman Distribution',
   calculator: 'Solution Calculator | Lookman Distribution',
+  checkout: 'Secure Checkout | Lookman Distribution',
+  orders: 'Track Order | Lookman Distribution',
   admin: 'Admin Portal | Lookman Distribution',
 };
 

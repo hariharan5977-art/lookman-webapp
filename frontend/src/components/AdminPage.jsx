@@ -37,6 +37,9 @@ import {
 } from './Icons';
 import { API_BASE } from '../api';
 import ALL_LOOKMAN_PRODUCTS from '../data/allProducts.json';
+import { ShoppingCart } from 'lucide-react';
+import AdminOrdersTab from './AdminOrdersTab';
+import { formatINR, resolveProductPrice, resolveProductMrp, resolveProductStock } from '../utils/ecommerce';
 
 export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
   const [loginEmail, setLoginEmail] = useState('lookman@lookmanai.com');
@@ -44,8 +47,9 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
 
-  const [activeTab, setActiveTab] = useState('inquiries'); // 'inquiries' | 'products' | 'add'
+  const [activeTab, setActiveTab] = useState('inquiries'); // 'inquiries' | 'orders' | 'products' | 'add'
   const [inquiries, setInquiries] = useState([]);
+  const [orders, setOrders] = useState([]);
   const [productsList, setProductsList] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
 
@@ -89,9 +93,11 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     if (typeof window !== 'undefined') {
       window.addEventListener('lookman_inquiries_updated', handleUpdate);
       window.addEventListener('lookman_products_updated', handleUpdate);
+      window.addEventListener('lookman_orders_updated', handleUpdate);
       return () => {
         window.removeEventListener('lookman_inquiries_updated', handleUpdate);
         window.removeEventListener('lookman_products_updated', handleUpdate);
+        window.removeEventListener('lookman_orders_updated', handleUpdate);
       };
     }
   }, [user, activeTab]);
@@ -104,13 +110,16 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     let backendDeletedInquiries = [];
 
     // 1. Fetch from live API backend if online
+    let fetchedOrders = [];
     try {
-      const [inqRes, prodRes] = await Promise.all([
+      const [inqRes, prodRes, ordRes] = await Promise.all([
         fetch(`${API_BASE}/inquiries`),
-        fetch(`${API_BASE}/products`)
+        fetch(`${API_BASE}/products`),
+        fetch(`${API_BASE}/orders`)
       ]);
       const inqData = await inqRes.json();
       const prodData = await prodRes.json();
+      const ordData = await ordRes.json().catch(() => ({}));
 
       if (inqData.success && inqData.inquiries) {
         inqs = inqData.inquiries;
@@ -124,8 +133,26 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
           backendDeleted = prodData.deletedProductIds;
         }
       }
+      if (ordData.success && Array.isArray(ordData.orders)) {
+        fetchedOrders = ordData.orders;
+      }
     } catch (e) {
       // Backend offline on static host
+    }
+
+    try {
+      const localOrders = JSON.parse(localStorage.getItem('lookman_my_orders') || '[]');
+      const mergedOrders = [...fetchedOrders];
+      if (Array.isArray(localOrders)) {
+        localOrders.forEach((lo) => {
+          if (lo && lo.id && !mergedOrders.some((mo) => mo.id === lo.id)) {
+            mergedOrders.push(lo);
+          }
+        });
+      }
+      setOrders(mergedOrders);
+    } catch {
+      setOrders(fetchedOrders);
     }
 
     // Merge deleted product tombstones
@@ -1092,7 +1119,9 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
       audio: product.specs?.audio || 'Built-in Mic',
       power: product.specs?.power || 'PoE / 12V DC',
       casing: product.specs?.casing || 'IP66 Weatherproof Housing',
-      price: product.price || 0,
+      price: resolveProductPrice(product),
+      mrp: resolveProductMrp(product),
+      stock: resolveProductStock(product),
       image: product.image || '/color_on_bullet_hd.png',
       description: product.description || '',
       fullText: product.fullText || '',
@@ -1114,6 +1143,9 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
       model: code,
       productCode: code,
       title: (editingProductModal.title || `${name} surveillance hardware from Lookman.`).trim(),
+      price: Math.max(0, Number(editingProductModal.price) || 0),
+      mrp: Math.max(0, Number(editingProductModal.mrp) || 0),
+      stock: Math.max(0, parseInt(editingProductModal.stock, 10) || 0),
       fullText: editingProductModal.fullText || '',
       driveLink: editingProductModal.driveLink || '',
       datasheetPdf: editingProductModal.datasheetPdf || editingProductModal.driveLink || '',
@@ -1429,6 +1461,19 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
           </button>
 
           <button
+            onClick={() => setActiveTab('orders')}
+            className={`px-4 py-2.5 rounded-xl font-heading font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
+              activeTab === 'orders'
+                ? 'text-white shadow-xs'
+                : 'bg-white text-slate-700 hover:text-[#ea0004] hover:bg-slate-50 border border-gray-200'
+            }`}
+            style={activeTab === 'orders' ? { background: 'linear-gradient(90deg, #ea0004 0%, #6a0006 100%)' } : {}}
+          >
+            <ShoppingCart size={15} />
+            <span>Orders &amp; Payments ({orders.length})</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab('products')}
             className={`px-4 py-2.5 rounded-xl font-heading font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
               activeTab === 'products'
@@ -1464,6 +1509,10 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
             <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
             <span>{addSuccessMsg}</span>
           </div>
+        )}
+
+        {activeTab === 'orders' && (
+          <AdminOrdersTab orders={orders} onRefresh={fetchAdminData} />
         )}
 
         {/* ══════════════════════════════════════════════════════════════════════
@@ -1650,6 +1699,17 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                         <div className="text-[11px] font-mono font-bold text-slate-600 mt-1 flex items-center gap-1.5">
                           <span className="text-[10px] uppercase font-bold text-slate-400 font-sans">Product Code:</span>
                           <span className="text-[#ea0004] font-black">{resolveProductCode(p)}</span>
+                        </div>
+                        <div className="mt-1.5 flex items-baseline gap-2 flex-wrap">
+                          <span className="font-heading text-sm font-black text-[#101f46]">
+                            {formatINR(resolveProductPrice(p))}
+                          </span>
+                          <span className="text-[10px] text-slate-400 line-through">
+                            {formatINR(resolveProductMrp(p))}
+                          </span>
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
+                            Stock: {resolveProductStock(p)}
+                          </span>
                         </div>
                         <p className="text-[11px] text-slate-500 line-clamp-2 mt-1 leading-relaxed">
                           {p.description || 'High-definition surveillance hardware.'}
@@ -2477,6 +2537,45 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                   placeholder="e.g. SIP-VPS8032AI 4K Ultra HD AI PTZ Camera with 32x Optical Zoom"
                   className="w-full bg-slate-50 border border-gray-200 focus:border-[#ea0004] text-[#12182b] p-2.5 rounded-xl outline-none"
                 />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-rose-50/40 border border-rose-100 rounded-2xl">
+                <div>
+                  <label className="block text-[11px] font-bold text-[#101f46] mb-1">Selling Price (₹ INR) *</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={editingProductModal.price ?? ''}
+                    onChange={(e) => setEditingProductModal({ ...editingProductModal, price: e.target.value })}
+                    placeholder="e.g. 1450"
+                    className="w-full bg-white border border-gray-200 focus:border-[#ea0004] text-[#12182b] font-bold p-2.5 rounded-xl outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">MRP (₹ INR Strikethrough)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={editingProductModal.mrp ?? ''}
+                    onChange={(e) => setEditingProductModal({ ...editingProductModal, mrp: e.target.value })}
+                    placeholder="e.g. 1850"
+                    className="w-full bg-white border border-gray-200 focus:border-[#ea0004] text-[#12182b] p-2.5 rounded-xl outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Available Stock (Units)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={editingProductModal.stock ?? ''}
+                    onChange={(e) => setEditingProductModal({ ...editingProductModal, stock: e.target.value })}
+                    placeholder="e.g. 40"
+                    className="w-full bg-white border border-gray-200 focus:border-[#ea0004] text-[#12182b] p-2.5 rounded-xl outline-none"
+                  />
+                </div>
               </div>
 
               <div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ShoppingCart } from 'lucide-react';
 import { Shield, Search, Menu, X, UserCheck, ChevronDown, ChevronRight } from './Icons';
 
 // ─── BRAND-CATEGORIZED LOOKMAN PRODUCTS TAXONOMY ───
@@ -128,6 +129,8 @@ export default function Header({
   onOpenCalculator,
   onOpenLogoReveal,
   onSearchClick,
+  onOpenCart,
+  cartCount = 0,
   user,
   isDarkSlide = true
 }) {
@@ -358,6 +361,24 @@ export default function Header({
             </button>
           )}
 
+          {/* Shopping Cart Button */}
+          <button
+            type="button"
+            onClick={onOpenCart}
+            aria-label="Open shopping cart"
+            title="Shopping Cart"
+            className="relative w-9 h-9 rounded-full bg-white border border-gray-200 text-[#12182b] hover:text-[#ea0004] hover:border-rose-200 flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+          >
+            <ShoppingCart size={16} />
+            {cartCount > 0 && (
+              <span
+                className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center shadow-xs"
+                style={{ background: 'linear-gradient(90deg, #ea0004 0%, #6a0006 100%)' }}
+              >
+                {cartCount > 99 ? '99+' : cartCount}
+              </span>
+            )}
+          </button>
 
           {/* CTA Quote Button - Lookman Signature Double-Shade Gradient */}
           <button
@@ -371,6 +392,22 @@ export default function Header({
 
         {/* Mobile Hamburger & Actions */}
         <div className="flex lg:hidden items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenCart}
+            aria-label="Open shopping cart"
+            className="relative w-8 h-8 rounded-full bg-white border border-gray-200 text-[#12182b] flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <ShoppingCart size={15} />
+            {cartCount > 0 && (
+              <span
+                className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-bold text-white flex items-center justify-center"
+                style={{ background: 'linear-gradient(90deg, #ea0004 0%, #6a0006 100%)' }}
+              >
+                {cartCount > 99 ? '99+' : cartCount}
+              </span>
+            )}
+          </button>
           <button
             onClick={onOpenContact}
             className="text-white text-[9.5px] sm:text-[11px] font-heading font-bold py-1 sm:py-1.5 px-2.5 sm:px-3.5 rounded-full active:scale-95 transition-transform cursor-pointer shrink-0"

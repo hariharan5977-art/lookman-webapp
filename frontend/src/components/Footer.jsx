@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 
-export default function Footer({ onSelectCategory, onOpenContact, onOpenAdmin }) {
+export default function Footer({ onSelectCategory, onOpenContact, onOpenAdmin, onOpenOrderTracking }) {
   const [isShining, setIsShining] = useState(false);
   const [shineKey, setShineKey] = useState(0);
   const footerLogoRef = useRef(null);
@@ -166,6 +166,14 @@ export default function Footer({ onSelectCategory, onOpenContact, onOpenAdmin })
                     <span>Contact</span>
                   </button>
                 </li>
+                {onOpenOrderTracking && (
+                  <li>
+                    <button onClick={() => onOpenOrderTracking()} className="footer-link-item">
+                      <span className="footer-link-arrow">›</span>
+                      <span>Track My Order</span>
+                    </button>
+                  </li>
+                )}
               </ul>
             </div>
 

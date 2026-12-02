@@ -18,6 +18,8 @@ if (!mongoose) {
     category: { type: String, default: 'HD Analog Cameras', trim: true },
     categories: [{ type: String, trim: true }],
     price: { type: Number, default: 0 },
+    mrp: { type: Number, default: 0 },
+    stock: { type: Number, default: 50 },
     image: { type: String, default: '/color_on_bullet_hd.png' },
     title: { type: String, trim: true },
     description: { type: String, trim: true },
