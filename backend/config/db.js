@@ -67,8 +67,6 @@ async function seedFromLocalDb({ onlyIfEmpty = false } = {}) {
             category: p.category || 'HD Analog Cameras',
             categories: Array.isArray(p.categories) ? p.categories : [p.category || 'HD Analog Cameras'],
             price: Number(p.price) || 0,
-            mrp: Number(p.mrp) || 0,
-            stock: p.stock !== undefined ? Number(p.stock) : 50,
             image: p.image || '/color_on_bullet_hd.png',
             title: p.title || p.name,
             description: p.description || '',

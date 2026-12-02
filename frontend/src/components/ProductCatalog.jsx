@@ -1,16 +1,8 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { ShoppingCart, Zap, Plus, Minus } from 'lucide-react';
 import { Search, X, ChevronRight, ChevronDown, Eye, Shield, Check, Download, Share2, FileText } from './Icons';
 import ALL_LOOKMAN_PRODUCTS from '../data/allProducts.json';
 import { resolveProductCode, resolveProductName, downloadProductDatasheet } from '../utils/productUtils';
 import { removeWhiteBackgroundFromImage } from '../utils/imageTransparency';
-import {
-  formatINR,
-  resolveProductPrice,
-  resolveProductMrp,
-  resolveProductStock,
-  calculateDiscountPercent,
-} from '../utils/ecommerce';
 
 // ─── LOOKMAN OFFICIAL CATEGORIES & SUB-FILTERS TAXONOMY (TVT INDIA PATTERN) ───
 const LOOKMAN_TAXONOMY = [
@@ -234,11 +226,7 @@ export default function ProductCatalog({
   onSelectModel,
   onClearModel,
   onSelectCategory, 
-  onOpenQuoteWithDetails,
-  cartItems = [],
-  onAddToCart,
-  onBuyNow,
-  onUpdateCartQty
+  onOpenQuoteWithDetails 
 }) {
   // Active State Management - Defaults to "All" or selectedCategory prop
   const [activeCategoryName, setActiveCategoryName] = useState(() => {
@@ -260,19 +248,6 @@ export default function ProductCatalog({
   const [selectedProductDetail, setSelectedProductDetail] = useState(null);
   const [detailTab, setDetailTab] = useState('intro'); // 'intro' | 'specs' | 'accessories' | 'downloads'
   const [selectedThumbnail, setSelectedThumbnail] = useState(0);
-  const [detailQty, setDetailQty] = useState(1);
-
-  const getCartQuantity = (product) => {
-    if (!product || !Array.isArray(cartItems)) return 0;
-    const code = resolveProductCode(product).toLowerCase();
-    const pid = String(product.id || '').toLowerCase();
-    const found = cartItems.find(
-      (c) =>
-        (pid && String(c.id || '').toLowerCase() === pid) ||
-        resolveProductCode(c).toLowerCase() === code
-    );
-    return found ? Math.max(0, Number(found.quantity) || 0) : 0;
-  };
 
   // Mobile Category Dropdown State
   const [mobileDropdownOpen, setMobileDropdownOpen] = useState(false);
@@ -792,103 +767,23 @@ export default function ProductCatalog({
                   </h2>
 
                   {/* Product Code (Shown directly BELOW Camera Name) */}
-                  <div className="mb-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-50 border border-rose-200 shadow-2xs">
+                  <div className="mb-5 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-50 border border-rose-200 shadow-2xs">
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-600 font-sans">Product Code:</span>
                     <span className="text-sm sm:text-base font-black font-mono text-[#ea0004] tracking-wide">
                       {resolveProductCode(selectedProductDetail)}
                     </span>
                   </div>
 
-                  {/* Direct E-Commerce Pricing & Stock Strip */}
-                  {(() => {
-                    const detailPrice = resolveProductPrice(selectedProductDetail);
-                    const detailMrp = resolveProductMrp(selectedProductDetail);
-                    const detailDisc = calculateDiscountPercent(detailPrice, detailMrp);
-                    const detailStock = resolveProductStock(selectedProductDetail);
-                    return (
-                      <div className="mb-5 px-5 py-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 inline-flex flex-col items-center gap-1.5 shadow-2xs">
-                        <div className="flex items-baseline justify-center gap-2.5 flex-wrap">
-                          <span className="font-heading text-2xl sm:text-3xl font-black text-[#101f46]">
-                            {formatINR(detailPrice)}
-                          </span>
-                          {detailMrp > detailPrice && (
-                            <span className="text-sm text-slate-400 line-through font-medium">
-                              {formatINR(detailMrp)}
-                            </span>
-                          )}
-                          {detailDisc > 0 && (
-                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
-                              Save {detailDisc}%
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-slate-500 flex items-center justify-center gap-2 flex-wrap">
-                          <span>+ 18% GST Invoice</span>
-                          <span>•</span>
-                          <span className={detailStock > 0 ? 'text-emerald-700 font-bold' : 'text-rose-600 font-bold'}>
-                            {detailStock > 0 ? `In Stock (${detailStock} units)` : 'Out of Stock'}
-                          </span>
-                          <span>•</span>
-                          <span>Free Pan-India Shipping ₹5,000+</span>
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                  {/* Action Buttons: Quantity, Buy Now, Add to Cart, Request Quote & Datasheet */}
-                  <div className="flex items-center justify-center gap-2.5 sm:gap-3 flex-wrap mb-4">
-                    <div className="inline-flex items-center rounded-full border border-slate-200 bg-white shadow-2xs h-10 px-1">
-                      <button
-                        type="button"
-                        onClick={() => setDetailQty((q) => Math.max(1, q - 1))}
-                        aria-label="Decrease quantity"
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 hover:text-[#ea0004] hover:bg-slate-50 cursor-pointer"
-                      >
-                        <Minus size={14} />
-                      </button>
-                      <span className="px-3 text-xs sm:text-sm font-bold text-[#101f46] min-w-[32px] text-center">
-                        {detailQty}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setDetailQty((q) => Math.min(99, q + 1))}
-                        aria-label="Increase quantity"
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 hover:text-[#ea0004] hover:bg-slate-50 cursor-pointer"
-                      >
-                        <Plus size={14} />
-                      </button>
-                    </div>
-
-                    {onBuyNow && (
-                      <button
-                        type="button"
-                        onClick={() => onBuyNow(selectedProductDetail, detailQty)}
-                        className="text-white font-heading text-xs sm:text-sm font-bold px-6 py-2.5 rounded-full shadow-md hover:shadow-lg transition-all cursor-pointer inline-flex items-center gap-1.5"
-                        style={{ background: 'linear-gradient(90deg, #ea0004 0%, #6a0006 100%)' }}
-                      >
-                        <Zap size={14} />
-                        <span>Buy Now</span>
-                      </button>
-                    )}
-
-                    {onAddToCart && (
-                      <button
-                        type="button"
-                        onClick={() => onAddToCart(selectedProductDetail, detailQty)}
-                        className="bg-[#101f46] hover:bg-[#1a2f66] text-white font-heading text-xs sm:text-sm font-bold px-6 py-2.5 rounded-full shadow-md transition-all cursor-pointer inline-flex items-center gap-1.5"
-                      >
-                        <ShoppingCart size={14} />
-                        <span>Add to Cart</span>
-                      </button>
-                    )}
-
+                  {/* Action Buttons: Request Quote & Download Datasheet PDF */}
+                  <div className="flex items-center justify-center gap-3 flex-wrap mb-4">
                     <button
                       onClick={() => {
                         if (onOpenQuoteWithDetails) {
                           onOpenQuoteWithDetails(`Quote request for ${resolveProductName(selectedProductDetail)} (Product Code: ${resolveProductCode(selectedProductDetail)})`);
                         }
                       }}
-                      className="bg-white hover:bg-rose-50 text-[#ea0004] border border-rose-200 font-heading text-xs sm:text-sm font-bold px-5 py-2.5 rounded-full shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1.5"
+                      className="text-white font-heading text-xs sm:text-sm font-bold px-8 py-2.5 rounded-full shadow-md hover:shadow-lg transition-all cursor-pointer inline-flex items-center gap-1.5"
+                      style={{ background: 'linear-gradient(90deg, #ea0004 0%, #6a0006 100%)' }}
                     >
                       <span>Request Quote</span>
                       <span>&gt;</span>
@@ -898,11 +793,11 @@ export default function ProductCatalog({
                       <button
                         type="button"
                         onClick={() => downloadProductDatasheet(selectedProductDetail)}
-                        className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-heading text-xs sm:text-sm font-bold px-5 py-2.5 rounded-full shadow-2xs hover:shadow transition-all inline-flex items-center gap-2 cursor-pointer"
+                        className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-heading text-xs sm:text-sm font-bold px-6 py-2.5 rounded-full shadow-2xs hover:shadow transition-all inline-flex items-center gap-2 cursor-pointer"
                         title="Download official PDF datasheet"
                       >
                         <Download size={14} className="text-[#ea0004]" />
-                        <span>Datasheet (PDF)</span>
+                        <span>Download Datasheet (PDF)</span>
                       </button>
                     )}
                   </div>
@@ -1268,100 +1163,23 @@ export default function ProductCatalog({
                         </h3>
 
                         {/* Product Code (Shown directly BELOW the camera name) */}
-                        <div className="w-full shrink-0 mb-2 bg-slate-50/90 py-1 px-2 rounded-lg border border-slate-200/80 flex flex-wrap items-center justify-center gap-1 text-center">
+                        <div className="w-full shrink-0 mb-2.5 bg-slate-50/90 py-1 px-2 rounded-lg border border-slate-200/80 flex flex-wrap items-center justify-center gap-1 text-center">
                           <span className="text-[9.5px] uppercase font-bold text-slate-500 font-sans tracking-wide">Product Code:</span>
                           <span className="text-[11px] font-mono font-black text-[#ea0004] tracking-tight">{resolveProductCode(product)}</span>
                         </div>
 
-                        {/* INR Selling Price & MRP Strip */}
-                        {(() => {
-                          const unitPrice = resolveProductPrice(product);
-                          const unitMrp = resolveProductMrp(product);
-                          const disc = calculateDiscountPercent(unitPrice, unitMrp);
-                          return (
-                            <div className="w-full shrink-0 mb-2.5 flex items-baseline justify-center gap-1.5 flex-wrap">
-                              <span className="font-heading text-sm sm:text-base font-black text-[#101f46]">
-                                {formatINR(unitPrice)}
-                              </span>
-                              {unitMrp > unitPrice && (
-                                <span className="text-[11px] text-slate-400 line-through">
-                                  {formatINR(unitMrp)}
-                                </span>
-                              )}
-                              {disc > 0 && (
-                                <span className="text-[9.5px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-1.5 py-0.5 rounded">
-                                  {disc}% OFF
-                                </span>
-                              )}
-                            </div>
-                          );
-                        })()}
-
-                        {/* Action Buttons: Add to Cart, Buy Now & Datasheet */}
+                        {/* Action Buttons: View Details & 1-Click Datasheet Download */}
                         <div className="flex items-center gap-1.5 w-full shrink-0">
-                          {getCartQuantity(product) > 0 && onUpdateCartQty ? (
-                            <div
-                              onClick={(e) => e.stopPropagation()}
-                              className="flex-1 inline-flex items-center justify-between rounded-full border border-[#101f46] bg-[#101f46] text-white h-8 sm:h-9 px-1"
-                            >
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onUpdateCartQty(product.id || resolveProductCode(product), getCartQuantity(product) - 1);
-                                }}
-                                aria-label="Decrease cart quantity"
-                                className="w-6 h-6 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer"
-                              >
-                                <Minus size={12} />
-                              </button>
-                              <span className="text-[11px] font-bold px-1">
-                                {getCartQuantity(product)} in Cart
-                              </span>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onUpdateCartQty(product.id || resolveProductCode(product), getCartQuantity(product) + 1);
-                                }}
-                                aria-label="Increase cart quantity"
-                                className="w-6 h-6 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer"
-                              >
-                                <Plus size={12} />
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (onAddToCart) {
-                                  onAddToCart(product, 1);
-                                } else {
-                                  handleOpenDetailView(product);
-                                }
-                              }}
-                              className="flex-1 bg-[#101f46] hover:bg-[#1a2f66] text-white font-heading text-[11px] sm:text-xs font-semibold px-2.5 py-2 rounded-full shadow-xs transition-all duration-150 inline-flex items-center justify-center gap-1 cursor-pointer"
-                            >
-                              <ShoppingCart size={12} />
-                              <span>Add to Cart</span>
-                            </button>
-                          )}
-
-                          {onBuyNow && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onBuyNow(product, 1);
-                              }}
-                              className="text-white font-heading text-[11px] sm:text-xs font-bold px-3 py-2 rounded-full shadow-xs hover:shadow-md hover:opacity-95 transition-all duration-150 cursor-pointer shrink-0"
-                              style={{ background: 'linear-gradient(90deg, #ea0004 0%, #6a0006 100%)' }}
-                            >
-                              Buy Now
-                            </button>
-                          )}
-
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenDetailView(product);
+                            }}
+                            className="flex-1 text-white font-heading text-[11px] sm:text-xs font-semibold px-3 py-2 sm:py-2.5 rounded-full shadow-xs hover:shadow-md hover:opacity-95 transition-all duration-150 cursor-pointer"
+                            style={{ background: 'linear-gradient(90deg, #ea0004 0%, #6a0006 100%)' }}
+                          >
+                            View Details
+                          </button>
                           {(product.datasheetPdf || product.driveLink || product.pdf) && (
                             <button
                               type="button"

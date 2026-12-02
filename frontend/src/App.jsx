@@ -18,13 +18,9 @@ import Footer from './components/Footer';
 import AchievementsStrip from './components/AchievementsStrip';
 import WhatsAppButton from './components/WhatsAppButton';
 import LogoReveal from './components/LogoReveal';
-import CartDrawer from './components/CartDrawer';
-import CheckoutModal from './components/CheckoutModal';
-import OrderTrackingModal from './components/OrderTrackingModal';
 import { API_BASE } from './api';
 import ALL_LOOKMAN_PRODUCTS from './data/allProducts.json';
 import { resolveProductCode, resolveProductName } from './utils/productUtils';
-import { resolveProductPrice, trackEcommerceEvent } from './utils/ecommerce';
 import { trackPageView } from './utils/gtm';
 
 // ── SPA BROWSER ROUTING & HISTORY SYNCHRONIZER ──
@@ -152,128 +148,6 @@ export default function App() {
   const [adminOpen, setAdminOpen] = useState(false);
   const [logoRevealOpen, setLogoRevealOpen] = useState(false);
   const [user, setUser] = useState(null);
-
-  // ── E-COMMERCE SHOPPING CART & CHECKOUT STATE ──
-  const [cartItems, setCartItems] = useState(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const saved = JSON.parse(localStorage.getItem('lookman_cart') || '[]');
-      return Array.isArray(saved) ? saved : [];
-    } catch {
-      return [];
-    }
-  });
-  const [cartOpen, setCartOpen] = useState(false);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [orderTrackingOpen, setOrderTrackingOpen] = useState(false);
-  const [trackingOrderId, setTrackingOrderId] = useState('');
-  const [cartToast, setCartToast] = useState('');
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('lookman_cart', JSON.stringify(cartItems));
-    } catch {
-      // Ignore storage quota issues
-    }
-  }, [cartItems]);
-
-  const totalCartUnits = cartItems.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0);
-
-  const showCartNotice = (msg) => {
-    setCartToast(msg);
-    setTimeout(() => {
-      setCartToast((curr) => (curr === msg ? '' : curr));
-    }, 2600);
-  };
-
-  const handleAddToCart = (product, qty = 1) => {
-    if (!product) return;
-    const code = resolveProductCode(product);
-    const name = resolveProductName(product);
-    const unitPrice = resolveProductPrice(product);
-    const addQty = Math.max(1, Number(qty) || 1);
-
-    setCartItems((prev) => {
-      const idx = prev.findIndex(
-        (p) =>
-          (product.id && String(p.id) === String(product.id)) ||
-          resolveProductCode(p).toLowerCase() === code.toLowerCase()
-      );
-      if (idx >= 0) {
-        const updated = [...prev];
-        updated[idx] = {
-          ...updated[idx],
-          price: unitPrice,
-          quantity: Math.min(999, (Number(updated[idx].quantity) || 1) + addQty),
-        };
-        return updated;
-      }
-      return [
-        ...prev,
-        {
-          id: product.id || code,
-          productCode: code,
-          model: code,
-          name,
-          category: product.category || 'CCTV',
-          image: product.image || '/color_on_bullet_hd.png',
-          price: unitPrice,
-          mrp: product.mrp,
-          quantity: addQty,
-        },
-      ];
-    });
-
-    trackEcommerceEvent('add_to_cart', {
-      value: unitPrice * addQty,
-      items: [{ item_id: code, item_name: name, price: unitPrice, quantity: addQty }],
-    });
-    showCartNotice(`Added ${name} (${code}) to cart`);
-  };
-
-  const handleUpdateCartQty = (idOrCode, nextQty) => {
-    const target = String(idOrCode || '').toLowerCase();
-    if (nextQty <= 0) {
-      setCartItems((prev) =>
-        prev.filter(
-          (item) =>
-            String(item.id || '').toLowerCase() !== target &&
-            resolveProductCode(item).toLowerCase() !== target
-        )
-      );
-      return;
-    }
-    setCartItems((prev) =>
-      prev.map((item) => {
-        if (
-          String(item.id || '').toLowerCase() === target ||
-          resolveProductCode(item).toLowerCase() === target
-        ) {
-          return { ...item, quantity: Math.min(999, Math.max(1, Number(nextQty) || 1)) };
-        }
-        return item;
-      })
-    );
-  };
-
-  const handleRemoveCartItem = (idOrCode) => {
-    handleUpdateCartQty(idOrCode, 0);
-  };
-
-  const handleClearCart = () => {
-    setCartItems([]);
-  };
-
-  const handleBuyNow = (product, qty = 1) => {
-    handleAddToCart(product, qty);
-    setCartOpen(false);
-    setCheckoutOpen(true);
-  };
-
-  const handleOpenOrderTracking = (orderId = '') => {
-    setTrackingOrderId(typeof orderId === 'string' ? orderId : '');
-    setOrderTrackingOpen(true);
-  };
 
   const [heroBgIndex, setHeroBgIndex] = useState(0);
   const heroBgs = [
@@ -750,8 +624,6 @@ export default function App() {
             onOpenCalculator={() => navigateTo('calculator')}
             onOpenLogoReveal={() => setLogoRevealOpen(true)}
             onSearchClick={() => navigateTo('catalog')}
-            onOpenCart={() => setCartOpen(true)}
-            cartCount={totalCartUnits}
             user={user}
             isDarkSlide={viewMode === 'home' ? [true, true, false, true][heroBgIndex % 4] : true}
           />
@@ -808,8 +680,6 @@ export default function App() {
             onOpenAdmin={handleOpenAdmin}
             onOpenCalculator={() => navigateTo('calculator')}
             onSearchClick={() => navigateTo('catalog')}
-            onOpenCart={() => setCartOpen(true)}
-            cartCount={totalCartUnits}
             user={user}
           />
         </div>
@@ -840,10 +710,6 @@ export default function App() {
               }}
               onSelectCategory={handleCategorySelect}
               onOpenQuoteWithDetails={handleOpenQuoteWithDetails}
-              cartItems={cartItems}
-              onAddToCart={handleAddToCart}
-              onBuyNow={handleBuyNow}
-              onUpdateCartQty={handleUpdateCartQty}
             />
           </div>
         ) : viewMode === 'solutions' ? (
@@ -929,63 +795,11 @@ export default function App() {
         products={products}
       />
 
-      {/* Shopping Cart Slide-Over Drawer */}
-      <CartDrawer
-        isOpen={cartOpen}
-        onClose={() => setCartOpen(false)}
-        cartItems={cartItems}
-        onUpdateQty={handleUpdateCartQty}
-        onRemoveItem={handleRemoveCartItem}
-        onClearCart={handleClearCart}
-        onProceedCheckout={() => {
-          setCartOpen(false);
-          setCheckoutOpen(true);
-        }}
-        onOpenOrderTracking={handleOpenOrderTracking}
-      />
-
-      {/* Secure Razorpay Checkout & GST Invoice Modal */}
-      <CheckoutModal
-        isOpen={checkoutOpen}
-        onClose={() => setCheckoutOpen(false)}
-        cartItems={cartItems}
-        onOrderSuccess={() => {
-          setCartItems([]);
-          fetchProducts();
-        }}
-        onOpenOrderTracking={handleOpenOrderTracking}
-      />
-
-      {/* Order Tracking & Invoice Reprint Modal */}
-      <OrderTrackingModal
-        isOpen={orderTrackingOpen}
-        onClose={() => setOrderTrackingOpen(false)}
-        initialOrderId={trackingOrderId}
-      />
-
-      {/* Subtle Add-to-Cart Toast Notification */}
-      {cartToast && (
-        <div className="fixed bottom-20 right-4 sm:right-6 z-[125] bg-[#101f46] text-white text-xs font-heading font-semibold px-4 py-3 rounded-2xl shadow-xl border border-white/15 flex items-center gap-3 animate-in fade-in duration-150">
-          <span>✓ {cartToast}</span>
-          <button
-            type="button"
-            onClick={() => {
-              setCartToast('');
-              setCartOpen(true);
-            }}
-            className="text-[#ff6b6e] hover:underline font-bold cursor-pointer"
-          >
-            View Cart
-          </button>
-        </div>
-      )}
-
       {/* ── ORIGINAL LOOKMAN HOMEPAGE FOOTER ── */}
       <Footer
         onSelectCategory={handleCategorySelect}
         onOpenContact={() => handleOpenQuoteWithDetails('')}
         onOpenAdmin={handleOpenAdmin}
-        onOpenOrderTracking={handleOpenOrderTracking}
       />
 
       {/* ── PERMANENT FLOATING WHATSAPP BUTTON (VISIBLE ON ALL PAGES) ── */}

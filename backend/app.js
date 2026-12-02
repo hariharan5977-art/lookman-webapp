@@ -12,7 +12,6 @@ const productRoutes = require('./routes/productRoutes');
 const solutionRoutes = require('./routes/solutionRoutes');
 const inquiryRoutes = require('./routes/inquiryRoutes');
 const lookmanAiRoutes = require('./routes/lookmanAiRoutes');
-const orderRoutes = require('./routes/orderRoutes');
 
 const app = express();
 
@@ -38,7 +37,6 @@ app.use('/api/products', productRoutes);
 app.use('/api/solutions', solutionRoutes);
 app.use('/api/inquiries', inquiryRoutes);
 app.use('/api/lookman-ai', lookmanAiRoutes);
-app.use('/api/orders', orderRoutes);
 
 app.get('/api/health', (req, res) => {
   const { isMongoConnected } = require('./config/db');
