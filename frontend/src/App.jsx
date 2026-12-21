@@ -16,6 +16,7 @@ import AboutUsPage from './views/AboutUsPage';
 import ContactPage from './views/ContactPage';
 import Footer from './components/Footer';
 import AchievementsStrip from './components/AchievementsStrip';
+import BannerSlider from './components/BannerSlider';
 import WhatsAppButton from './components/WhatsAppButton';
 import { API_BASE } from './controllers/api';
 import ALL_LOOKMAN_PRODUCTS from './models/allProducts.json';
@@ -755,6 +756,9 @@ export default function App() {
         ) : (
           /* ORIGINAL COMPLETE HOMEPAGE FLOW */
           <>
+            {/* Banners added from the admin panel */}
+            <BannerSlider />
+
             {/* 0. Our Impact Achievements Strip (Body Component) */}
             <AchievementsStrip
               onOpenContact={() => handleOpenQuoteWithDetails('')}
