@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const Inquiry = require('../models/Inquiry');
 const DeletedItem = require('../models/DeletedItem');
-const { isMongoConnected } = require('../config/db');
+const { isMongoConnected, writeLocalDb } = require('../config/db');
 
 const DB_PATH = path.join(__dirname, '../data/db.json');
 
@@ -11,9 +11,7 @@ function readDb() {
   return JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
 }
 
-function writeDb(data) {
-  fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2));
-}
+const writeDb = (data) => writeLocalDb(DB_PATH, data);
 
 // GET /api/inquiries
 exports.getInquiries = async (req, res) => {

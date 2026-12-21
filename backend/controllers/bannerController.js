@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const Banner = require('../models/Banner');
-const { isMongoConnected } = require('../config/db');
+const { isMongoConnected, writeLocalDb } = require('../config/db');
 
 const DB_PATH = path.join(__dirname, '../data/db.json');
 const MAX_BANNERS = 10;
@@ -12,7 +12,7 @@ const IMAGE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+=*)$/;
 // Banners live in MongoDB, or in db.json when there is no database. They are never
 // seeded from db.json at startup, so a deleted banner cannot come back.
 const readDb = () => (fs.existsSync(DB_PATH) ? JSON.parse(fs.readFileSync(DB_PATH, 'utf8')) : {});
-const writeBanners = (banners) => fs.writeFileSync(DB_PATH, JSON.stringify({ ...readDb(), banners }, null, 2));
+const writeBanners = (banners) => writeLocalDb(DB_PATH, { ...readDb(), banners });
 
 // Returns an error message, or '' when the banner is acceptable
 function validateBanner({ title, image }, count) {

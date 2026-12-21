@@ -122,7 +122,7 @@ function removeImageBackgroundAndCrop(sourceCanvas, tolerance = 38) {
       cropCanvas.height = cropH;
       const cropCtx = cropCanvas.getContext('2d');
       cropCtx.drawImage(sourceCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
-      return cropCanvas.toDataURL('image/png');
+      return cropCanvas.toDataURL('image/webp', 0.9);
     }
     return null;
   };

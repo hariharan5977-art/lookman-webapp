@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const Brand = require('../models/Brand');
-const { isMongoConnected } = require('../config/db');
+const { isMongoConnected, writeLocalDb } = require('../config/db');
 
 const DB_PATH = path.join(__dirname, '../data/db.json');
 
@@ -84,7 +84,7 @@ exports.createBrand = async (req, res) => {
 
   const db = readDb();
   db.brands = [...(db.brands || []), brand];
-  fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+  writeLocalDb(DB_PATH, db);
   res.status(201).json({ success: true, brand });
 };
 
@@ -113,6 +113,6 @@ exports.updateBrand = async (req, res) => {
 
   const db = readDb();
   db.brands = (db.brands || []).map(b => (b.id === existing.id ? { ...b, ...changes } : b));
-  fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+  writeLocalDb(DB_PATH, db);
   res.json({ success: true, brand: { ...existing, ...changes } });
 };

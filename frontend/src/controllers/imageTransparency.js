@@ -7,7 +7,7 @@ function cropCanvasToContent(sourceCanvas, pad = 6) {
   try {
     const w = sourceCanvas.width;
     const h = sourceCanvas.height;
-    if (w <= 10 || h <= 10) return sourceCanvas.toDataURL('image/png');
+    if (w <= 10 || h <= 10) return sourceCanvas.toDataURL('image/webp', 0.9);
 
     const ctx = sourceCanvas.getContext('2d', { willReadFrequently: true });
     const imgData = ctx.getImageData(0, 0, w, h);
@@ -41,12 +41,12 @@ function cropCanvasToContent(sourceCanvas, pad = 6) {
       cropCanvas.height = cropH;
       const cropCtx = cropCanvas.getContext('2d');
       cropCtx.drawImage(sourceCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
-      return cropCanvas.toDataURL('image/png');
+      return cropCanvas.toDataURL('image/webp', 0.9);
     }
   } catch (err) {
     console.warn('cropCanvasToContent notice:', err);
   }
-  return sourceCanvas.toDataURL('image/png');
+  return sourceCanvas.toDataURL('image/webp', 0.9);
 }
 
 export function removeWhiteBackgroundFromImage(imageSource, options = {}) {

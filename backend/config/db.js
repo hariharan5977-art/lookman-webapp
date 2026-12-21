@@ -5,6 +5,7 @@ try {
   mongoose = null;
 }
 
+const fs = require('fs');
 const local = require('../data/db.json');
 
 const Product = require('../models/Product');
@@ -19,6 +20,17 @@ let retryTimer = null;
 
 function isMongoConnected() {
   return Boolean(mongoose && isConnected && mongoose.connection.readyState === 1);
+}
+
+// db.json mirrors MongoDB, or stands in for it when there is none. A serverless host such as
+// Netlify cannot write files, which only matters in the second case.
+function writeLocalDb(file, data) {
+  try {
+    fs.writeFileSync(file, JSON.stringify(data, null, 2));
+  } catch (err) {
+    if (!isMongoConnected()) throw err;
+    console.warn('Local copy not written:', err.code || err.message);
+  }
 }
 
 async function seedFromLocalDb({ onlyIfEmpty = false } = {}) {
@@ -241,5 +253,6 @@ if (mongoose && mongoose.connection) {
 module.exports = {
   connectDB,
   isMongoConnected,
-  seedFromLocalDb
+  seedFromLocalDb,
+  writeLocalDb
 };

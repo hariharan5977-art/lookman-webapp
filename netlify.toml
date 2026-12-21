@@ -5,6 +5,8 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # The pages call the backend function on this same site
+  VITE_API_URL = "/api"
 
 [[redirects]]
   from = "/api/*"

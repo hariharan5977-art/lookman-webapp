@@ -44,6 +44,7 @@ import BrandPicker from '../components/BrandPicker';
 import BannerManager from '../components/BannerManager';
 import ALL_LOOKMAN_PRODUCTS from '../models/allProducts.json';
 import { mergeCatalog, sameProduct } from '../controllers/catalogMerge';
+import { importBatches } from '../controllers/importBatches';
 
 // Color On's categories are built in; an added brand uses its own list once it has one
 const BUILT_IN_CATEGORIES = ['HD IP Camera', 'PTZ Cameras', 'HD Analog Cameras', 'NVRS', 'Hybrid DVR', 'IP Camera', 'AI Product', 'Switch', 'Platform Product', 'Accessories', 'Intercom'];
@@ -1000,20 +1001,31 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
       };
     });
 
-    let matches = {};
+    const matches = {};
+    let savedCount = 0;
     try {
-      const response = await adminFetch('/products/bulk', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ products: formattedProducts, mode: importMode })
-      });
-      const result = await response.json();
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || 'The server rejected the product import.');
+      for (const batch of importBatches(formattedProducts)) {
+        const response = await adminFetch('/products/bulk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          // only the first request may replace the brand, or each later one would erase the one before
+          body: JSON.stringify({ products: batch, mode: importMode === 'replace' && savedCount ? 'append' : importMode })
+        });
+        if (response.status === 413) throw new Error(`The datasheet of ${batch[0].productCode} is too large for the website's host (about 4 MB at most).`);
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || 'The server rejected the product import.');
+        }
+        Object.assign(matches, result.matches);
+        savedCount += batch.length;
       }
-      matches = result.matches || {};
     } catch (error) {
-      setParseError(`Could not save the datasheet product to the database: ${error.message || 'Database request failed.'}`);
+      // what is already saved leaves the preview, so trying again sends only the rest
+      if (savedCount) {
+        setParsedProducts(parsedProducts.slice(savedCount));
+        if (importMode === 'replace') setImportMode('append');
+      }
+      setParseError(`${savedCount ? `Saved ${savedCount} of ${formattedProducts.length} products. ` : ''}Could not save the datasheet product to the database: ${error.message || 'Database request failed.'}`);
       setIsImporting(false);
       return;
     }

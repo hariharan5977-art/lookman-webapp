@@ -12,12 +12,17 @@ function serviceUnavailable(message) {
   };
 }
 
+// Netlify may pass the address the visitor asked for (/api/...) or the function's own
+function toApiPath(path) {
+  return `/api${path.replace(/^\/(\.netlify\/functions\/)?api(?=\/|$)/, '').replace(/^\/$/, '')}`;
+}
+
+exports.toApiPath = toApiPath;
+
 exports.handler = async (event, context) => {
   context.callbackWaitsForEmptyEventLoop = false;
 
-  const functionPrefix = '/.netlify/functions/api';
-  const functionPath = event.path.replace(functionPrefix, '') || '/';
-  const apiPath = `/api${functionPath === '/' ? '' : functionPath}`;
+  const apiPath = toApiPath(event.path);
 
   const isAuthRequest = apiPath.startsWith('/api/auth/');
   if (isAuthRequest && !process.env.JWT_SECRET) {

@@ -3,7 +3,7 @@ const path = require('path');
 const Product = require('../models/Product');
 const Category = require('../models/Category');
 const DeletedItem = require('../models/DeletedItem');
-const { isMongoConnected } = require('../config/db');
+const { isMongoConnected, writeLocalDb } = require('../config/db');
 const { matchUpdates, codeKey } = require('./importMatch');
 
 const DB_PATH = path.join(__dirname, '../data/db.json');
@@ -13,9 +13,7 @@ function readDb() {
   return JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
 }
 
-function writeDb(data) {
-  fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2));
-}
+const writeDb = (data) => writeLocalDb(DB_PATH, data);
 
 // Every visitor loads the product list, so it only marks a stored PDF; /:id/datasheet serves the file
 const STORED_PDF = 'data:application/pdf;base64,';
