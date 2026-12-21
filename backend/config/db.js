@@ -9,7 +9,6 @@ const local = require('../data/db.json');
 
 const Product = require('../models/Product');
 const Inquiry = require('../models/Inquiry');
-const User = require('../models/User');
 const Solution = require('../models/Solution');
 const Category = require('../models/Category');
 const Brand = require('../models/Brand');
@@ -29,27 +28,11 @@ async function seedFromLocalDb({ onlyIfEmpty = false } = {}) {
       const existingCounts = await Promise.all([
         Product.countDocuments(),
         Inquiry.countDocuments(),
-        User.countDocuments(),
         Solution.countDocuments(),
         Category.countDocuments(),
         DeletedItem.countDocuments()
       ]);
       if (existingCounts.some(count => count > 0)) return true;
-    }
-
-    // 1. Seed Admin User
-    if (local.admin && local.admin.username) {
-      await User.findOneAndUpdate(
-        { username: local.admin.username.toLowerCase() },
-        {
-          username: local.admin.username.toLowerCase(),
-          passwordHash: local.admin.passwordHash,
-          plainPasswordHint: local.admin.plainPasswordHint || '',
-          role: local.admin.role || 'administrator',
-          company: local.admin.company || 'LOOKMAN DISTRIBUTION PRIVATE LIMITED'
-        },
-        { upsert: true, returnDocument: 'after' }
-      );
     }
 
     // 2. Seed Products

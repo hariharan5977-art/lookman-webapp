@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { API_BASE } from '../controllers/api';
+import { adminFetch } from '../controllers/api';
 
 const EMPTY = { name: '', description: '', logo: '' };
 const INPUT = 'w-full bg-slate-50 border border-gray-200 focus:border-[#ea0004] text-[#12182b] p-2.5 rounded-xl outline-none';
@@ -25,12 +25,9 @@ export default function BrandPicker({ brands, value, onChange }) {
     setSaving(true);
     setError('');
     try {
-      const res = await fetch(`${API_BASE}/brands`, {
+      const res = await adminFetch('/brands', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('lookman_token')}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(draft)
       });
       const result = await res.json().catch(() => ({}));

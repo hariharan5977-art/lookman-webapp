@@ -8,16 +8,18 @@ dotenv.config();
 
 const Product = require('../models/Product');
 const Inquiry = require('../models/Inquiry');
-const User = require('../models/User');
 const Solution = require('../models/Solution');
 const Category = require('../models/Category');
 const DeletedItem = require('../models/DeletedItem');
 
-const DEFAULT_URI = 'mongodb+srv://harilkm65_db_user:ZG4jcj2Do33VqOcM@cluster0.n1vq1ll.mongodb.net/lookman?retryWrites=true&w=majority';
 const DB_PATH = path.join(__dirname, '../data/db.json');
 
 async function runMigration() {
-  const uri = process.env.MONGODB_URI || DEFAULT_URI;
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    console.error('✗ Set MONGODB_URI in backend/.env first.');
+    process.exit(1);
+  }
   console.log('Connecting to MongoDB at:', uri.replace(/:([^@]+)@/, ':****@'));
 
   try {
@@ -39,22 +41,6 @@ async function runMigration() {
   }
 
   const local = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
-
-  // 1. Admin User
-  if (local.admin) {
-    const adminUser = await User.findOneAndUpdate(
-      { username: local.admin.username.toLowerCase() },
-      {
-        username: local.admin.username.toLowerCase(),
-        passwordHash: local.admin.passwordHash,
-        plainPasswordHint: local.admin.plainPasswordHint || '',
-        role: local.admin.role || 'administrator',
-        company: local.admin.company || 'LOOKMAN DISTRIBUTION PRIVATE LIMITED'
-      },
-      { upsert: true, new: true }
-    );
-    console.log(`✓ Admin user migrated: ${adminUser.username} (${adminUser.role})`);
-  }
 
   // 2. Categories
   let catCount = 0;

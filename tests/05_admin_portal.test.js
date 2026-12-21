@@ -43,7 +43,7 @@ async function runAdminPortalTests(reporter) {
     const tAuthSuccess = Date.now();
     try {
       await page.locator('input[type="email"]').first().fill('lookman@lookmanai.com');
-      await page.locator('input[type="password"]').first().fill('Lookman@2026');
+      await page.locator('input[type="password"]').first().fill(process.env.ADMIN_PASSWORD || '');
       await page.locator('form button[type="submit"]').first().click();
 
       // Wait for Admin Dashboard header

@@ -35,7 +35,7 @@ import {
   Edit,
   ExternalLink
 } from '../components/Icons';
-import { API_BASE } from '../controllers/api';
+import { API_BASE, adminFetch } from '../controllers/api';
 import { useBrands, brandOf, DEFAULT_BRAND } from '../controllers/brands';
 import BrandPicker from '../components/BrandPicker';
 import ALL_LOOKMAN_PRODUCTS from '../models/allProducts.json';
@@ -89,6 +89,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
   const fileInputRef = useRef(null);
 
   useEffect(() => {
+    if (!user) return;
     fetchAdminData();
     const handleUpdate = () => fetchAdminData();
     if (typeof window !== 'undefined') {
@@ -111,7 +112,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     // 1. Fetch from live API backend if online
     try {
       const [inqRes, prodRes] = await Promise.all([
-        fetch(`${API_BASE}/inquiries`),
+        adminFetch('/inquiries'),
         fetch(`${API_BASE}/products`)
       ]);
       const inqData = await inqRes.json();
@@ -948,7 +949,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     });
 
     try {
-      const response = await fetch(`${API_BASE}/products/bulk`, {
+      const response = await adminFetch('/products/bulk', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ products: formattedProducts, mode: importMode })
@@ -1036,7 +1037,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
 
     // 1. Delete permanently from backend DB if available
     try {
-      await fetch(`${API_BASE}/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await adminFetch(`/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
     } catch (e) {
       // Offline fallback
     }
@@ -1136,7 +1137,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
 
     // 1. Update in backend DB
     try {
-      await fetch(`${API_BASE}/products/${encodeURIComponent(updated.id)}`, {
+      await adminFetch(`/products/${encodeURIComponent(updated.id)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updated)
@@ -1243,7 +1244,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     setDeleteInquiryLoading(true);
 
     try {
-      await fetch(`${API_BASE}/inquiries/${encodeURIComponent(id)}`, {
+      await adminFetch(`/inquiries/${encodeURIComponent(id)}`, {
         method: 'DELETE'
       });
     } catch (e) {
@@ -1344,7 +1345,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                 required
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="Lookman@2026"
+                placeholder="Enter your password"
                 className="w-full bg-slate-50 border border-gray-200 focus:border-[#ea0004] focus:bg-white text-[#12182b] p-3.5 rounded-xl outline-none shadow-xs transition-all text-xs"
               />
             </div>
