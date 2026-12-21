@@ -1,3 +1,5 @@
+import ocrWorkerUrl from 'tesseract.js/dist/worker.min.js?url';
+import ocrCoreUrl from 'tesseract.js-core/tesseract-core-simd-lstm.wasm.js?url';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { resolveProductCode, resolveProductName } from './productUtils';
@@ -363,7 +365,13 @@ async function renderAsShown(page, rect, photo) {
 async function createTextReader() {
   try {
     const { createWorker } = await import('tesseract.js');
-    return await createWorker('eng');
+    // Served by this site, not the library's default public CDN. 1 = the LSTM engine the core file holds.
+    return await createWorker('eng', 1, {
+      workerPath: ocrWorkerUrl,
+      corePath: ocrCoreUrl,
+      langPath: `${import.meta.env.BASE_URL}tesseract`,
+      workerBlobURL: false
+    });
   } catch (err) {
     throw new Error(`This PDF is a picture, and the text reader could not be loaded. Check the internet connection and try again. (${err?.message || err})`);
   }
