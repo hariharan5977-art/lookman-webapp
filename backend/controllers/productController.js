@@ -4,7 +4,7 @@ const Product = require('../models/Product');
 const Category = require('../models/Category');
 const DeletedItem = require('../models/DeletedItem');
 const { isMongoConnected, writeLocalDb } = require('../config/db');
-const { matchUpdates, codeKey } = require('./importMatch');
+const { matchUpdates, codeKey } = require('../services/importMatch');
 
 const DB_PATH = path.join(__dirname, '../data/db.json');
 
@@ -51,7 +51,17 @@ exports.getProducts = async (req, res) => {
       }
 
       const [mongoProducts, deletedDocs] = await Promise.all([
-        Product.find(filter).sort({ createdAt: -1 }).lean(),
+        // The PDFs stay in the database: fetching them for a list is slow, and sorting them
+        // passes MongoDB's 32 MB limit, which made the whole list fall back to db.json
+        Product.aggregate([
+          { $match: filter },
+          { $set: { datasheetPdf: { $cond: [
+            { $eq: [{ $substrBytes: [{ $ifNull: ['$datasheetPdf', ''] }, 0, STORED_PDF.length] }, STORED_PDF] },
+            STORED_PDF,
+            { $ifNull: ['$datasheetPdf', ''] }
+          ] } } },
+          { $sort: { createdAt: -1 } }
+        ]),
         DeletedItem.find({ type: 'product' }).lean()
       ]);
 
@@ -65,7 +75,7 @@ exports.getProducts = async (req, res) => {
         success: true,
         source: 'mongodb',
         count: filtered.length,
-        products: filtered.map(withoutPdfData),
+        products: filtered,
         deletedProductIds: deletedIds
       });
     } catch (err) {

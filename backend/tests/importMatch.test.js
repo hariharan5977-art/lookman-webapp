@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { matchUpdates } = require('../controllers/importMatch');
+const { matchUpdates } = require('../services/importMatch');
 
 const existing = [{ id: 'old', brand: 'Color On', model: 'CO-1', specs: { sensor: 'stored', audio: 'stored' } }];
 const row = (id, extra) => ({ id, brand: 'Color On', model: 'CO-1', productCode: 'CO-1', description: 'new', ...extra });

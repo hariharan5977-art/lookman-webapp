@@ -4,11 +4,18 @@ services:
     env: node
     plan: free
     buildCommand: npm run build
-    startCommand: npm start
+    startCommand: node backend/server.js
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "22"
+      # This service serves the pages too, so they call their own server
+      - key: VITE_API_URL
+        value: /api
+      - key: MONGODB_URI
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: ADMIN_PASSWORD_HASH

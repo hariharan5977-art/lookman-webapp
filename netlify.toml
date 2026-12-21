@@ -5,8 +5,8 @@
 
 [build.environment]
   NODE_VERSION = "22"
-  # The pages call the backend function on this same site
-  VITE_API_URL = "/api"
+  # The server and database run on Render
+  VITE_API_URL = "https://lookman-nv4e.onrender.com/api"
 
 [[redirects]]
   from = "/api/*"

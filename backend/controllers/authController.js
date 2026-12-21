@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const { verifyToken } = require('../middleware/auth');
 
 const DB_PATH = path.join(__dirname, '../data/db.json');
 const COMPANY = 'LOOKMAN DISTRIBUTION PRIVATE LIMITED';
@@ -11,11 +12,6 @@ const COMPANY = 'LOOKMAN DISTRIBUTION PRIVATE LIMITED';
 function adminUsername() {
   const db = fs.existsSync(DB_PATH) ? JSON.parse(fs.readFileSync(DB_PATH, 'utf8')) : {};
   return String(db.admin?.username || 'lookman@lookmanai.com').toLowerCase();
-}
-
-function verifyToken(header) {
-  // jwt.verify throws when the token is bad or JWT_SECRET is missing
-  return jwt.verify(String(header || '').replace(/^Bearer /, ''), process.env.JWT_SECRET);
 }
 
 // POST /api/auth/login
@@ -47,14 +43,4 @@ exports.getMe = (req, res) => {
   } catch (err) {
     res.status(401).json({ success: false, message: 'Invalid or expired session token' });
   }
-};
-
-// Route guard: only a token issued by login() gets through
-exports.requireAdmin = (req, res, next) => {
-  try {
-    verifyToken(req.headers.authorization);
-  } catch (err) {
-    return res.status(401).json({ success: false, message: 'Your admin session has expired. Log out and log in again.' });
-  }
-  next();
 };

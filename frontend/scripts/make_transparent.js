@@ -26,7 +26,7 @@ function makeTransparent(inputPath, outputPath) {
     });
 }
 
-const publicDir = path.join(__dirname, 'public');
+const publicDir = path.join(__dirname, '..', 'public');
 
 makeTransparent(
   path.join(publicDir, 'bullet_camera_product.png'),

@@ -1,6 +1,6 @@
 const express = require('express');
 const brandController = require('../controllers/brandController');
-const { requireAdmin } = require('../controllers/authController');
+const { requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 

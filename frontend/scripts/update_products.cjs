@@ -605,7 +605,7 @@ const additionalColorOnProducts = [
 const allColorOnProducts = [bullet, turret, ...additionalColorOnProducts];
 
 // 2. Write to backend/data/db.json
-const dbPath = path.join(__dirname, '../backend/data/db.json');
+const dbPath = path.join(__dirname, '../../backend/data/db.json');
 const db = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
 
 // Filter out all Secura serials completely
@@ -616,6 +616,6 @@ fs.writeFileSync(dbPath, JSON.stringify(db, null, 2), 'utf8');
 console.log('Successfully wrote', allColorOnProducts.length, 'Color On products to db.json');
 
 // 3. Write to frontend/src/models/allProducts.json
-const frontendProductsPath = path.join(__dirname, '../frontend/src/models/allProducts.json');
+const frontendProductsPath = path.join(__dirname, '../../frontend/src/models/allProducts.json');
 fs.writeFileSync(frontendProductsPath, JSON.stringify(allColorOnProducts, null, 2), 'utf8');
 console.log('Successfully wrote', allColorOnProducts.length, 'Color On products to allProducts.json');

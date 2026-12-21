@@ -41,7 +41,7 @@ async function processImage(inputPath, outputPath) {
 
 async function run() {
   const brainDir = 'C:\\Users\\ASUS\\.gemini\\antigravity-ide\\brain\\e7230024-cf94-4b13-8388-38fae8c32dd2';
-  const publicDir = path.join(__dirname, 'public');
+  const publicDir = path.join(__dirname, '..', 'public');
 
   // Slide 1: Bullet Camera
   await processImage(

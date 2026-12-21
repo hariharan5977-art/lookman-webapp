@@ -32,5 +32,7 @@ if (!mongoose) {
     timestamps: true
   });
 
+  productSchema.index({ createdAt: -1 }); // lets MongoDB sort the list without holding it in memory
+
   module.exports = mongoose.models.Product || mongoose.model('Product', productSchema);
 }

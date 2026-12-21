@@ -1,7 +1,7 @@
 const express = require('express');
 const inquiryController = require('../controllers/inquiryController');
 
-const { requireAdmin } = require('../controllers/authController');
+const { requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 
