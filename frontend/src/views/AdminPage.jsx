@@ -560,6 +560,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
 
       // 4. Resolve clean Camera Name and crisp hardware Product Code
       let resolvedCode = '';
+      let codeGuessed = false;
       let resolvedName = '';
 
       if (rawProductCode && !isDescriptiveText(rawProductCode)) {
@@ -567,6 +568,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
       } else if (rawModel && !isDescriptiveText(rawModel)) {
         resolvedCode = rawModel;
       } else {
+        codeGuessed = true;
         resolvedCode = resolveProductCode({
           brand: importBrand,
           productCode: rawProductCode,
@@ -744,6 +746,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
         brand: importBrand,
         model,
         productCode: model,
+        codeGuessed,
         name,
         category,
         resolution,
@@ -914,6 +917,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
         name: name,
         model: code,
         productCode: code,
+        codeGuessed: Boolean(p.codeGuessed),
         title: p.title || `${name} surveillance hardware from Lookman.`,
         brand: importBrand,
         slug: code.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
@@ -938,6 +942,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
       };
     });
 
+    let matches = {};
     try {
       const response = await adminFetch('/products/bulk', {
         method: 'POST',
@@ -948,6 +953,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
       if (!response.ok || !result.success) {
         throw new Error(result.message || 'The server rejected the product import.');
       }
+      matches = result.matches || {};
     } catch (error) {
       setParseError(`Could not save the datasheet product to the database: ${error.message || 'Database request failed.'}`);
       setIsImporting(false);
@@ -960,10 +966,12 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     if (importMode === 'replace') {
       updatedCustom = [...formattedProducts, ...existingCustom.filter(p => brandOf(p) !== importBrand)];
     } else if (importMode === 'update') {
-      const map = new Map();
-      existingCustom.forEach(p => map.set(`${brandOf(p)}|${p.name || p.id}`.toLowerCase(), p));
-      formattedProducts.forEach(p => map.set(`${p.brand}|${p.name || p.id}`.toLowerCase(), p));
-      updatedCustom = Array.from(map.values());
+      // The server holds the updated records, so drop this browser's older copies of them
+      const updated = new Set(Object.values(matches));
+      updatedCustom = [
+        ...formattedProducts.filter(p => !matches[p.id]),
+        ...existingCustom.filter(p => !updated.has(String(p.id)))
+      ];
     } else {
       // Imports get unique IDs; fallback model codes and generated names are not product identities.
       const importedIds = new Set(formattedProducts.map(p => String(p.id)));
@@ -1000,7 +1008,11 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
       ...prev.filter(p => !importedIds.has(String(p.id)))
     ]);
 
-    setAddSuccessMsg(`🎉 Successfully imported and published ${formattedProducts.length} products from datasheet to live website!`);
+    const updatedCount = Object.keys(matches).length;
+    const guessedCount = formattedProducts.filter(p => p.codeGuessed).length;
+    setAddSuccessMsg(importMode === 'update'
+      ? `Updated ${updatedCount} and added ${formattedProducts.length - updatedCount} products.${guessedCount ? ` ${guessedCount} had no product code in the file, so they were added as new.` : ''}`
+      : `🎉 Successfully imported and published ${formattedProducts.length} products from datasheet to live website!`);
     setTimeout(() => setAddSuccessMsg(''), 7000);
 
     fetchAdminData();

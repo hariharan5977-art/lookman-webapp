@@ -715,6 +715,7 @@ export async function parsePdfDatasheet(file, brand) {
         id: `pdf_${Date.now()}_${idx}`,
         model: code,
         productCode: code,
+        codeGuessed: code !== model,
         name: resolvedName,
         title: oneLineTitle, // The one line of the image / product
         category,
@@ -752,6 +753,7 @@ export async function parsePdfDatasheet(file, brand) {
       id: `pdf_${Date.now()}_0`,
       model: code,
       productCode: code,
+      codeGuessed: code !== (model || fileNameBase),
       name: resolvedName,
       title: oneLineTitle, // The one line of the image / product
       category,

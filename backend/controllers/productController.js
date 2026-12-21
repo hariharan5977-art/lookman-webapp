@@ -4,6 +4,7 @@ const Product = require('../models/Product');
 const Category = require('../models/Category');
 const DeletedItem = require('../models/DeletedItem');
 const { isMongoConnected } = require('../config/db');
+const { matchUpdates, codeKey } = require('./importMatch');
 
 const DB_PATH = path.join(__dirname, '../data/db.json');
 
@@ -291,7 +292,7 @@ exports.bulkImportProducts = async (req, res) => {
     return res.status(400).json({ success: false, message: 'Valid products array is required' });
   }
 
-  const normalizedList = incomingProducts.map((p, idx) => {
+  let normalizedList = incomingProducts.map((p, idx) => {
     const name = (p.name || p.model || `Product-${idx + 1}`).trim();
     const model = (p.productCode || p.model || name).trim();
     const category = p.category || 'HD Analog Cameras';
@@ -329,6 +330,21 @@ exports.bulkImportProducts = async (req, res) => {
   // 'replace' only replaces the brands being imported, never the other brands' products
   const importedBrands = [...new Set(normalizedList.map(p => p.brand))];
 
+  let matches = {};
+  if (mode === 'update') {
+    let existing = readDb().products || [];
+    if (isMongoConnected()) {
+      try {
+        existing = [...await Product.find({}, 'id brand model productCode').lean(), ...existing];
+      } catch (err) {
+        // Carrying on would add duplicates instead of updating
+        return res.status(500).json({ success: false, message: 'Could not read the current products. Nothing was imported.' });
+      }
+    }
+    ({ rows: normalizedList, matches } = matchUpdates(normalizedList, incomingProducts, existing));
+  }
+  const updatedIds = new Set(Object.values(matches));
+
   if (isMongoConnected()) {
     try {
       if (mode === 'replace') {
@@ -354,13 +370,14 @@ exports.bulkImportProducts = async (req, res) => {
     db.products = [...normalizedList, ...db.products.filter(p => !importedBrands.includes(p.brand || 'Color On'))];
   } else {
     normalizedList.forEach(np => {
+      const updating = updatedIds.has(np.id);
       const existingIdx = db.products.findIndex(ep =>
-        String(ep.id) === String(np.id) ||
-        (mode !== 'append' && (ep.brand || 'Color On') === np.brand && (ep.name || '').toLowerCase() === np.name.toLowerCase())
+        String(ep.id) === String(np.id) || (updating && codeKey(ep) === codeKey(np))
       );
       if (existingIdx >= 0) {
         db.products[existingIdx] = { ...db.products[existingIdx], ...np };
-      } else {
+      } else if (!updating) {
+        // an updated row is partial, so it is never stored as a product of its own
         db.products.unshift(np);
       }
     });
@@ -370,6 +387,7 @@ exports.bulkImportProducts = async (req, res) => {
   res.status(201).json({
     success: true,
     count: normalizedList.length,
+    matches,
     message: `Successfully imported ${normalizedList.length} products.`
   });
 };
