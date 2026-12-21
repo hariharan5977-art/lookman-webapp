@@ -40,6 +40,7 @@ import { API_BASE, adminFetch } from '../controllers/api';
 import { useBrands, brandOf, DEFAULT_BRAND } from '../controllers/brands';
 import BrandPicker from '../components/BrandPicker';
 import ALL_LOOKMAN_PRODUCTS from '../models/allProducts.json';
+import { mergeCatalog, sameProduct } from '../controllers/catalogMerge';
 
 export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
   const [loginEmail, setLoginEmail] = useState('lookman@lookmanai.com');
@@ -253,23 +254,11 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     const customProds = cleanedCustom;
     const activeBackendProds = prods.filter(p => !isSecuraSerial(p) && !isObsoleteSample(p));
 
-    const combined = [...customProds];
-    const hasProduct = (product) => {
-      const productId = String(product.id || '').toLowerCase().trim();
-      return combined.some(existing =>
-        productId && String(existing.id || '').toLowerCase().trim() === productId
-      );
-    };
-
-    activeBackendProds.forEach(bp => {
-      if (!hasProduct(bp)) combined.push(bp);
-    });
-
-    ALL_LOOKMAN_PRODUCTS
-      .filter(bp => !isSecuraSerial(bp) && !isObsoleteSample(bp))
-      .forEach(bp => {
-        if (!hasProduct(bp)) combined.push(bp);
-      });
+    const combined = mergeCatalog(
+      customProds,
+      activeBackendProds,
+      ALL_LOOKMAN_PRODUCTS.filter(bp => !isSecuraSerial(bp) && !isObsoleteSample(bp))
+    );
 
     setInquiries(mergedInquiries);
     setProductsList(combined.filter(product => !isDeleted(product)));
@@ -1046,7 +1035,11 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     // 2. Update deleted tombstones in localStorage so it never reappears on refresh
     const localDeleted = JSON.parse(localStorage.getItem('lookman_deleted_product_ids') || '[]');
     const isBuiltIn = ALL_LOOKMAN_PRODUCTS.some(p => String(p.id) === idStr);
-    const toAdd = [isBuiltIn ? `builtin:${idStr}` : idStr].filter(Boolean);
+    // Also hide the built-in copy, or it would take the deleted product's place
+    const builtInCopies = ALL_LOOKMAN_PRODUCTS
+      .filter(bp => String(bp.id) === idStr || sameProduct(bp, product))
+      .map(bp => `builtin:${bp.id}`);
+    const toAdd = [isBuiltIn ? '' : idStr, ...builtInCopies].filter(Boolean);
     const updatedDeleted = [...new Set([...localDeleted, ...toAdd])];
     localStorage.setItem('lookman_deleted_product_ids', JSON.stringify(updatedDeleted));
 
@@ -1149,10 +1142,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
 
     // 2. Update in localStorage lookman_custom_products
     const customProds = JSON.parse(localStorage.getItem('lookman_custom_products') || '[]');
-    const existingIdx = customProds.findIndex(p => 
-      String(p.id) === String(updated.id) || 
-      (p.model && p.model.toLowerCase() === updated.model.toLowerCase())
-    );
+    const existingIdx = customProds.findIndex(p => String(p.id) === String(updated.id));
     if (existingIdx >= 0) {
       customProds[existingIdx] = { ...customProds[existingIdx], ...updated };
     } else {
@@ -1162,7 +1152,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
 
     // 3. Update productsList state
     setProductsList(prev => prev.map(p => {
-      if (String(p.id) === String(updated.id) || (p.model && p.model.toLowerCase() === updated.model.toLowerCase())) {
+      if (String(p.id) === String(updated.id)) {
         return { ...p, ...updated };
       }
       return p;

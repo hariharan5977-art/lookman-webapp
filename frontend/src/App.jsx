@@ -19,6 +19,7 @@ import AchievementsStrip from './components/AchievementsStrip';
 import WhatsAppButton from './components/WhatsAppButton';
 import { API_BASE } from './controllers/api';
 import ALL_LOOKMAN_PRODUCTS from './models/allProducts.json';
+import { mergeCatalog } from './controllers/catalogMerge';
 import { resolveProductCode, resolveProductName } from './controllers/productUtils';
 import { trackPageView } from './controllers/gtm';
 
@@ -407,27 +408,15 @@ export default function App() {
     }
 
     // Combine custom, backend, and built-in products (custom products always first).
-    const combined = [...cleanedCustom];
-    const hasProduct = (product) => {
-      const productId = String(product.id || '').toLowerCase().trim();
-      return combined.some(existing =>
-        productId && String(existing.id || '').toLowerCase().trim() === productId
-      );
-    };
-
-    // Merge backend products from MongoDB / db.json
     const activeBackendProds = prods.filter(p => !isSecuraSerial(p) && !isObsoleteSample(p));
-    activeBackendProds.forEach(bp => {
-      if (!hasProduct(bp)) combined.push(bp);
-    });
+    const combined = mergeCatalog(
+      cleanedCustom,
+      activeBackendProds,
+      ALL_LOOKMAN_PRODUCTS.filter(bp => !isSecuraSerial(bp) && !isObsoleteSample(bp))
+    );
 
     // Built-in products remain available alongside additions, unless deleted.
     const deletedKeys = new Set(allDeleted.map(value => String(value || '').toLowerCase().trim()));
-    ALL_LOOKMAN_PRODUCTS
-      .filter(bp => !isSecuraSerial(bp) && !isObsoleteSample(bp))
-      .forEach(bp => {
-        if (!hasProduct(bp)) combined.push(bp);
-      });
 
     const visibleProducts = combined.filter(product => {
       const keys = [product.id || product.model || product.productCode || product.slug || product.name]
