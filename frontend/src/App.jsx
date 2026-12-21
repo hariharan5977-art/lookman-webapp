@@ -20,6 +20,7 @@ import WhatsAppButton from './components/WhatsAppButton';
 import { API_BASE } from './controllers/api';
 import ALL_LOOKMAN_PRODUCTS from './models/allProducts.json';
 import { resolveProductCode, resolveProductName } from './controllers/productUtils';
+import { trackPageView } from './controllers/gtm';
 
 // ── SPA BROWSER ROUTING & HISTORY SYNCHRONIZER ──
 const parseRouteFromHash = (hashString) => {
@@ -221,6 +222,16 @@ export default function App() {
       window.removeEventListener('hashchange', handleBrowserNavigation);
     };
   }, []);
+
+  // ── GOOGLE TAG MANAGER (GTM-KQRVMS5W) SPA PAGE VIEW TRACKING ──
+  useEffect(() => {
+    trackPageView({
+      viewMode,
+      category: selectedCategory,
+      model: selectedProductModel,
+      solutionId: selectedSolutionId,
+    });
+  }, [viewMode, selectedCategory, selectedProductModel, selectedSolutionId]);
 
   useEffect(() => {
     fetchProducts();

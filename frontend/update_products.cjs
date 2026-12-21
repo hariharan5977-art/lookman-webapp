@@ -615,7 +615,7 @@ db.deletedProductIds = [];
 fs.writeFileSync(dbPath, JSON.stringify(db, null, 2), 'utf8');
 console.log('Successfully wrote', allColorOnProducts.length, 'Color On products to db.json');
 
-// 3. Write to frontend/src/data/allProducts.json
-const frontendProductsPath = path.join(__dirname, '../frontend/src/data/allProducts.json');
+// 3. Write to frontend/src/models/allProducts.json
+const frontendProductsPath = path.join(__dirname, '../frontend/src/models/allProducts.json');
 fs.writeFileSync(frontendProductsPath, JSON.stringify(allColorOnProducts, null, 2), 'utf8');
 console.log('Successfully wrote', allColorOnProducts.length, 'Color On products to allProducts.json');

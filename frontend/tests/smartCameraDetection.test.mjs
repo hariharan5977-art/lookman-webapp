@@ -7,7 +7,7 @@ import {
   mapBoxToOverlay,
   suppressDuplicateDetections,
   stabilizeDetections
-} from '../src/utils/smartCameraDetection.js';
+} from '../src/controllers/smartCameraDetection.js';
 
 test('classification rejects weak detections and unrelated objects', () => {
   const detections = filterObjectDetections([
