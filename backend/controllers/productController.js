@@ -17,6 +17,10 @@ function writeDb(data) {
   fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2));
 }
 
+// Every visitor loads the product list, so it only marks a stored PDF; /:id/datasheet serves the file
+const STORED_PDF = 'data:application/pdf;base64,';
+const withoutPdfData = p => String(p.datasheetPdf || '').startsWith(STORED_PDF) ? { ...p, datasheetPdf: STORED_PDF } : p;
+
 // GET /api/products
 exports.getProducts = async (req, res) => {
   const { category, search, subcategory } = req.query;
@@ -63,7 +67,7 @@ exports.getProducts = async (req, res) => {
         success: true,
         source: 'mongodb',
         count: filtered.length,
-        products: filtered,
+        products: filtered.map(withoutPdfData),
         deletedProductIds: deletedIds
       });
     } catch (err) {
@@ -105,7 +109,7 @@ exports.getProducts = async (req, res) => {
     success: true,
     source: 'local_db',
     count: products.length,
-    products,
+    products: products.map(withoutPdfData),
     deletedProductIds: db.deletedProductIds || []
   });
 };
@@ -357,7 +361,8 @@ exports.bulkImportProducts = async (req, res) => {
       const idsToClear = normalizedList.map(p => p.id.toLowerCase());
       await DeletedItem.deleteMany({ type: 'product', identifier: { $in: idsToClear } });
     } catch (err) {
-      console.warn('MongoDB bulk import note:', err.message);
+      console.warn('MongoDB bulk import failed:', err.message);
+      return res.status(500).json({ success: false, message: `Could not save to the database: ${err.message}` });
     }
   }
 
@@ -398,6 +403,8 @@ exports.updateProduct = async (req, res) => {
   const param = String(req.params.id).trim();
   const paramLower = param.toLowerCase();
   const updates = req.body;
+  // the edit form sends the list's marker back when the PDF was not changed
+  if (updates.datasheetPdf === STORED_PDF) delete updates.datasheetPdf;
 
   let updatedProduct = null;
 
@@ -423,7 +430,8 @@ exports.updateProduct = async (req, res) => {
         { new: true, upsert: false }
       ).lean();
     } catch (err) {
-      console.warn('MongoDB update product note:', err.message);
+      console.warn('MongoDB update product failed:', err.message);
+      return res.status(500).json({ success: false, message: `Could not save to the database: ${err.message}` });
     }
   }
 

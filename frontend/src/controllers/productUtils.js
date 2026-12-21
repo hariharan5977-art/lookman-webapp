@@ -72,13 +72,13 @@ export function resolveProductCode(p) {
   const pool = `${p.productCode || ''} ${p.code || ''} ${p.model || ''} ${p.name || ''} ${p.title || ''} ${p.id || ''} ${p.description || ''} ${p.image || ''}`;
   
   // Explicit Color On regex: CO-H-..., CO-IP-..., CO-PTZ-..., CO-NVR-..., CO-XVR-..., CO-SW-...
-  const coMatch = pool.match(/\b(CO-[A-Za-z0-9\-_()]+)\b/i);
+  const coMatch = pool.match(/\b(CO-[A-Za-z0-9\-_]+(?:\([A-Za-z0-9]{1,4}\))?)/i);
   if (coMatch && coMatch[1] && !isDescriptiveText(coMatch[1])) {
     return coMatch[1].toUpperCase();
   }
 
   // Generic surveillance model pattern: e.g. IPC-..., DS-..., HAC-..., LM-...
-  const genericMatch = pool.match(/\b([A-Z]{2,4}-[A-Z0-9\-_()]{3,18})\b/i);
+  const genericMatch = pool.match(/\b([A-Z]{2,4}-[A-Z0-9\-_]{3,18}(?:\([A-Z0-9]{1,4}\))?)/i);
   if (genericMatch && genericMatch[1] && !isDescriptiveText(genericMatch[1])) {
     return genericMatch[1].toUpperCase();
   }
@@ -313,6 +313,7 @@ export function downloadProductDatasheet(product) {
         console.warn('Stored datasheet download failed; using the attached PDF data:', err);
         try {
           const base64 = rawUrl.slice(rawUrl.indexOf(',') + 1);
+          if (!base64) return alert('The datasheet could not be downloaded. Please try again.');
           const binary = atob(base64);
           const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
           saveBlob(new Blob([bytes], { type: 'application/pdf' }));

@@ -980,25 +980,6 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
       return;
     }
 
-    const existingCustom = JSON.parse(localStorage.getItem('lookman_custom_products') || '[]');
-    let updatedCustom = [];
-
-    if (importMode === 'replace') {
-      updatedCustom = [...formattedProducts, ...existingCustom.filter(p => brandOf(p) !== importBrand)];
-    } else if (importMode === 'update') {
-      // The server holds the updated records, so drop this browser's older copies of them
-      const updated = new Set(Object.values(matches));
-      updatedCustom = [
-        ...formattedProducts.filter(p => !matches[p.id]),
-        ...existingCustom.filter(p => !updated.has(String(p.id)))
-      ];
-    } else {
-      // Imports get unique IDs; fallback model codes and generated names are not product identities.
-      const importedIds = new Set(formattedProducts.map(p => String(p.id)));
-      const existingFiltered = existingCustom.filter(ep => !importedIds.has(String(ep.id)));
-      updatedCustom = [...formattedProducts, ...existingFiltered];
-    }
-
     // Un-mark any imported models/IDs from lookman_deleted_product_ids
     const localDeleted = JSON.parse(localStorage.getItem('lookman_deleted_product_ids') || '[]');
     const importedIdentifiers = new Set();
@@ -1019,14 +1000,14 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     });
     localStorage.setItem('lookman_deleted_product_ids', JSON.stringify(cleanDeleted));
 
-    localStorage.setItem('lookman_custom_products', JSON.stringify(updatedCustom));
+    // The server has saved these, so keep no browser copy (PDFs overflow its storage) and drop older ones
+    const saved = new Set([...formattedProducts.map(p => p.id), ...Object.values(matches)]);
+    const isSuperseded = p => saved.has(String(p.id)) || (importMode === 'replace' && brandOf(p) === importBrand);
+    const existingCustom = JSON.parse(localStorage.getItem('lookman_custom_products') || '[]');
+    localStorage.setItem('lookman_custom_products', JSON.stringify(existingCustom.filter(p => !isSuperseded(p))));
 
-    // Immediately display imported products in the live catalog
-    const importedIds = new Set(updatedCustom.map(p => String(p.id)));
-    setProductsList(prev => [
-      ...updatedCustom,
-      ...prev.filter(p => !importedIds.has(String(p.id)))
-    ]);
+    // Show the new products at once; fetchAdminData below then reads them back from the database
+    setProductsList(prev => [...formattedProducts.filter(p => !matches[p.id]), ...prev.filter(p => !isSuperseded(p))]);
 
     const updatedCount = Object.keys(matches).length;
     const guessedCount = formattedProducts.filter(p => p.filledIn.includes('productCode')).length;
@@ -1161,26 +1142,24 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
       }
     };
 
-    // 1. Update in backend DB
+    // 1. Update in backend DB. A failed save must be reported: visitors only see what the database holds
     try {
-      await adminFetch(`/products/${encodeURIComponent(updated.id)}`, {
+      const response = await adminFetch(`/products/${encodeURIComponent(updated.id)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updated)
       });
+      if (!response.ok) {
+        throw new Error((await response.json().catch(() => ({}))).message || `Server error ${response.status}`);
+      }
     } catch (err) {
-      // Offline fallback
+      alert(`Your changes were not saved: ${err.message}`);
+      return;
     }
 
-    // 2. Update in localStorage lookman_custom_products
+    // 2. The server has it now, so drop this browser's older copy
     const customProds = JSON.parse(localStorage.getItem('lookman_custom_products') || '[]');
-    const existingIdx = customProds.findIndex(p => String(p.id) === String(updated.id));
-    if (existingIdx >= 0) {
-      customProds[existingIdx] = { ...customProds[existingIdx], ...updated };
-    } else {
-      customProds.unshift(updated);
-    }
-    localStorage.setItem('lookman_custom_products', JSON.stringify(customProds));
+    localStorage.setItem('lookman_custom_products', JSON.stringify(customProds.filter(p => String(p.id) !== String(updated.id))));
 
     // 3. Update productsList state
     setProductsList(prev => prev.map(p => {

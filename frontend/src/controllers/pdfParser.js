@@ -628,7 +628,7 @@ export async function parsePdfDatasheet(file, brand) {
 
     // Check for Color On model code pattern anywhere in the lines
     for (const line of lines) {
-      const coMatch = line.match(/\b(CO-[A-Za-z0-9\-_()]{4,25})\b/i);
+      const coMatch = line.match(/\b(CO-[A-Za-z0-9\-_]{2,25}(?:\([A-Za-z0-9]{1,4}\))?)/i);
       if (coMatch && coMatch[1]) {
         return cleanText(coMatch[1]);
       }
