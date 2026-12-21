@@ -12,6 +12,7 @@ const Inquiry = require('../models/Inquiry');
 const User = require('../models/User');
 const Solution = require('../models/Solution');
 const Category = require('../models/Category');
+const Brand = require('../models/Brand');
 const DeletedItem = require('../models/DeletedItem');
 
 let isConnected = false;
@@ -92,6 +93,10 @@ async function seedFromLocalDb({ onlyIfEmpty = false } = {}) {
           { upsert: true }
         );
       }
+    }
+
+    for (const b of local.brands || []) {
+      await Brand.findOneAndUpdate({ id: b.id }, b, { upsert: true });
     }
 
     // 4. Seed Solutions

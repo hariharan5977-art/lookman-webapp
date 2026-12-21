@@ -542,7 +542,7 @@ function extractSpecsFromLines(lines, fallbackModel = '') {
  * @param {File} file - Browser File object (.pdf)
  * @returns {Promise<Array<Object>>} Extracted product objects ready for Admin preview & DB persistence
  */
-export async function parsePdfDatasheet(file) {
+export async function parsePdfDatasheet(file, brand) {
   if (!file) throw new Error('No PDF file provided');
 
   const arrayBuffer = await file.arrayBuffer();
@@ -708,7 +708,7 @@ export async function parsePdfDatasheet(file) {
       const oneLineTitle = findOneLineTitle(lines, model, category, specs.resolution);
       const pageImage = pages.find(page => page.pageImage)?.pageImage || '';
       const imageToUse = pageImage || autoDetectProductImage(model, category);
-      const code = resolveProductCode({ model, title: oneLineTitle, description: specs.description, category });
+      const code = resolveProductCode({ brand, model, title: oneLineTitle, description: specs.description, category });
       const resolvedName = resolveProductName({ model, title: oneLineTitle });
 
       detectedProducts.push({
@@ -745,7 +745,7 @@ export async function parsePdfDatasheet(file) {
     const oneLineTitle = findOneLineTitle(combinedLines, model, category, specs.resolution);
     const primaryImage = pagesData[0]?.pageImage || '';
     const imageToUse = primaryImage || autoDetectProductImage(model, category);
-    const code = resolveProductCode({ model: model || fileNameBase, title: oneLineTitle, description: specs.description, category });
+    const code = resolveProductCode({ brand, model: model || fileNameBase, title: oneLineTitle, description: specs.description, category });
     const resolvedName = resolveProductName({ model: model || fileNameBase, title: oneLineTitle });
 
     detectedProducts.push({

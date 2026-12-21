@@ -28,10 +28,10 @@ import {
   PackageCheck,
   Headphones
 } from 'lucide-react';
-import ConnectedSecurityNetwork from './ConnectedSecurityNetwork';
-import IndiaDistributionMap from './IndiaDistributionMap';
-import PorterDeliveryMap from './PorterDeliveryMap';
-import useScrollReveal from '../hooks/useScrollReveal';
+import ConnectedSecurityNetwork from '../components/ConnectedSecurityNetwork';
+import IndiaDistributionMap from '../components/IndiaDistributionMap';
+import PorterDeliveryMap from '../components/PorterDeliveryMap';
+import useScrollReveal from '../controllers/useScrollReveal';
 
 // Smooth animated running counter matching lookman.xyz Divi number counters
 function RunningCounter({ target, suffix = '', duration = 2000 }) {

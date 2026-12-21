@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { ChevronRight, ArrowRight } from 'lucide-react';
-
-const BRANDS_LIST = [
-  { id: 'all', name: 'All Brands' },
-  { id: 'color-on', name: 'Color On' }
-];
+import { useBrands } from '../controllers/brands';
 
 export default function BrandsPage({ onSelectCategory, onOpenQuote }) {
   const [selectedBrand, setSelectedBrand] = useState('color-on');
+  const brands = useBrands();
+  const BRANDS_LIST = [{ id: 'all', name: 'All Brands' }, ...brands];
+  const visibleBrands = selectedBrand === 'all' ? brands : brands.filter(b => b.id === selectedBrand);
 
   return (
     <div className="w-full bg-transparent font-body text-slate-700 min-h-screen">
@@ -80,8 +79,10 @@ export default function BrandsPage({ onSelectCategory, onOpenQuote }) {
             </div>
           </div>
 
-          {/* ── 2. RIGHT MAIN CONTENT AREA: COLOR ON CARD (WITH BACKGROUND VIDEO) ── */}
-          <div className="flex-1 w-full space-y-6 sm:space-y-8 text-left bg-white/95 backdrop-blur-md rounded-2xl p-6 sm:p-8 lg:p-10 shadow-lg border border-slate-100 anim-card-slide-right relative overflow-hidden">
+          {/* ── 2. RIGHT MAIN CONTENT AREA: ONE CARD PER BRAND ── */}
+          <div className="flex-1 w-full space-y-6">
+          {visibleBrands.map(brand => (
+          <div key={brand.id} className="w-full space-y-6 sm:space-y-8 text-left bg-white/95 backdrop-blur-md rounded-2xl p-6 sm:p-8 lg:p-10 shadow-lg border border-slate-100 anim-card-slide-right relative overflow-hidden">
             
             {/* Background surveillance video inside the card */}
             <video
@@ -107,27 +108,29 @@ export default function BrandsPage({ onSelectCategory, onOpenQuote }) {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                 <div>
                   <h1 className="text-xl sm:text-2xl font-heading font-bold text-[#101f46] flex items-center gap-2">
-                    <span>Color On Surveillance Systems</span>
+                    <span>{brand.headline || brand.name}</span>
                     <span className="hero-title-gradient font-bold">|</span>
                   </h1>
-                  <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">
-                    24/7 Full Color High-Definition Surveillance &amp; AI Hardware
-                  </p>
+                  {brand.tagline && (
+                    <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">{brand.tagline}</p>
+                  )}
                 </div>
-                <img 
-                  src="/color_on_logo.png" 
-                  alt="Color On Surveillance Systems" 
-                  className="h-10 sm:h-12 w-auto object-contain select-none self-start sm:self-auto"
-                />
+                {brand.logo && (
+                  <img
+                    src={brand.logo}
+                    alt={brand.headline || brand.name}
+                    className="h-10 sm:h-12 w-auto object-contain select-none self-start sm:self-auto"
+                  />
+                )}
               </div>
 
               {/* Main Body */}
               <div className="space-y-2.5 max-w-3xl text-left">
-                <h2 className="text-sm sm:text-base font-heading font-bold text-[#101f46]">
-                  Full Spectrum Color Optics, Even in Zero Light
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-body font-normal">
-                  Color On is an industry-leading security technology brand engineered to deliver vivid, full-spectrum color video capture 24/7. Equipped with advanced F1.0 super-large apertures, cutting-edge optical sensors, and warm auxiliary illumination, Color On cameras ensure pristine clarity even in zero-lux pitch darkness.
+                {brand.subheading && (
+                  <h2 className="text-sm sm:text-base font-heading font-bold text-[#101f46]">{brand.subheading}</h2>
+                )}
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-body font-normal whitespace-pre-line">
+                  {brand.description}
                 </p>
               </div>
 
@@ -135,11 +138,11 @@ export default function BrandsPage({ onSelectCategory, onOpenQuote }) {
               <div className="pt-2 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => onSelectCategory && onSelectCategory('HD IP Camera')}
+                  onClick={() => onSelectCategory && onSelectCategory('all', brand.name)}
                   className="px-5 py-2.5 sm:px-6 sm:py-3 rounded-xl text-white font-heading font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-md hover:shadow-lg transition-all cursor-pointer"
                   style={{ background: 'linear-gradient(90deg, #ea0004 0%, #6a0006 100%)' }}
                 >
-                  <span>Explore Color On Products</span>
+                  <span>Explore {brand.name} Products</span>
                   <ArrowRight size={14} />
                 </button>
 
@@ -156,6 +159,8 @@ export default function BrandsPage({ onSelectCategory, onOpenQuote }) {
 
             </div>
 
+          </div>
+          ))}
           </div>
 
         </div>

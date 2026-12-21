@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { Search, X, ChevronRight, ChevronDown, Eye, Shield, Check, Download, Share2, FileText } from './Icons';
-import ALL_LOOKMAN_PRODUCTS from '../data/allProducts.json';
-import { resolveProductCode, resolveProductName, downloadProductDatasheet } from '../utils/productUtils';
-import { removeWhiteBackgroundFromImage } from '../utils/imageTransparency';
+import { Search, X, ChevronRight, ChevronDown, Eye, Shield, Check, Download, Share2, FileText } from '../components/Icons';
+import ALL_LOOKMAN_PRODUCTS from '../models/allProducts.json';
+import { resolveProductCode, resolveProductName, downloadProductDatasheet } from '../controllers/productUtils';
+import { removeWhiteBackgroundFromImage } from '../controllers/imageTransparency';
+import { useBrands, brandOf, DEFAULT_BRAND } from '../controllers/brands';
 
 // ─── LOOKMAN OFFICIAL CATEGORIES & SUB-FILTERS TAXONOMY (TVT INDIA PATTERN) ───
 const LOOKMAN_TAXONOMY = [
@@ -122,6 +123,12 @@ const LOOKMAN_TAXONOMY = [
 
 function resolveProductImage(p) {
   if (!p) return '/color_on_bullet_hd.png';
+  // The cutout rules below are Color On pictures; other brands keep their own
+  if (brandOf(p) !== DEFAULT_BRAND.name) {
+    const own = p.image || p.rawImage || '';
+    if (!own || own.startsWith('/color_on_')) return '/camera_unbranded.png';
+    return /^(data:|blob:|https?:|\/)/.test(own) ? own : '/' + own.replace(/^\.?\//, '');
+  }
   
   const m = String(p.model || p.name || p.title || p.productCode || p.rawModel || p.rawName || '').toUpperCase();
   const c = String(p.category || '').toUpperCase();
@@ -220,6 +227,8 @@ function TransparentCameraImage({ src, alt, className = '', ...rest }) {
 }
 
 export default function ProductCatalog({ 
+  selectedBrand,
+  onSelectBrand,
   products = [], 
   selectedCategory, 
   selectedModel,
@@ -228,6 +237,8 @@ export default function ProductCatalog({
   onSelectCategory, 
   onOpenQuoteWithDetails 
 }) {
+  const brands = useBrands();
+
   // Active State Management - Defaults to "All" or selectedCategory prop
   const [activeCategoryName, setActiveCategoryName] = useState(() => {
     if (selectedCategory && selectedCategory !== 'all') {
@@ -398,6 +409,8 @@ export default function ProductCatalog({
       const pSpecs = JSON.stringify(p.specs || {}).toUpperCase();
       const pAllText = (pModel + ' ' + pCat + ' ' + pCats.join(' ') + ' ' + (p.title || '')).toUpperCase();
 
+      if (selectedBrand && brandOf(p) !== selectedBrand) return false;
+
       // 1. Search Bar Query
       if (searchQuery.trim()) {
         const q = searchQuery.toUpperCase().trim();
@@ -472,7 +485,7 @@ export default function ProductCatalog({
 
       return true;
     });
-  }, [allAvailableProducts, activeCategoryName, activeSubFilter, activePillFilter, searchQuery]);
+  }, [allAvailableProducts, activeCategoryName, activeSubFilter, activePillFilter, searchQuery, selectedBrand]);
 
   const handleOpenDetailView = (product) => {
     const code = resolveProductCode(product);
@@ -1088,13 +1101,22 @@ export default function ProductCatalog({
                 <div className="flex items-center justify-between pb-3 mb-6 text-xs flex-wrap gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-[#101f46] text-base">{activeCategoryName}</span>
-                    {activeSubcategoryTitle && activeSubcategoryTitle !== activeCategoryName && (
+                    {activeCategoryName !== 'All' && activeSubcategoryTitle && activeSubcategoryTitle !== activeCategoryName && (
                       <>
                         <span className="text-slate-300">/</span>
                         <span className="text-[#ea0004] font-semibold">{activeSubcategoryTitle}</span>
                       </>
                     )}
                   </div>
+                  <select
+                    aria-label="Filter by brand"
+                    value={selectedBrand || ''}
+                    onChange={(e) => onSelectBrand && onSelectBrand(e.target.value || null)}
+                    className="ml-auto py-1.5 px-3 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 outline-none focus:border-[#ea0004] cursor-pointer"
+                  >
+                    <option value="">All Brands</option>
+                    {brands.map(b => <option key={b.id} value={b.name}>{b.name}</option>)}
+                  </select>
                   <span className="text-slate-500 font-medium">
                     Showing <strong className="text-[#101f46] font-bold">{displayedProducts.length}</strong> equipment models
                   </span>

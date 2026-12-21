@@ -9,6 +9,7 @@ dotenv.config();
 
 const authRoutes = require('./routes/authRoutes');
 const productRoutes = require('./routes/productRoutes');
+const brandRoutes = require('./routes/brandRoutes');
 const solutionRoutes = require('./routes/solutionRoutes');
 const inquiryRoutes = require('./routes/inquiryRoutes');
 const lookmanAiRoutes = require('./routes/lookmanAiRoutes');
@@ -21,6 +22,7 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/brands', brandRoutes);
 app.use('/api/solutions', solutionRoutes);
 app.use('/api/inquiries', inquiryRoutes);
 app.use('/api/lookman-ai', lookmanAiRoutes);

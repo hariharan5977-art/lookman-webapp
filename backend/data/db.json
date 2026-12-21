@@ -132,7 +132,7 @@
   ],
   "products": [
     {
-      "id": "prod_1794985820139_1",
+      "id": "prod_1794992078614_1",
       "name": "2MP Full-Color HD Analog Turret Camera",
       "model": "CO-H-2DFDML(V)",
       "productCode": "CO-H-2DFDML(V)",
@@ -162,7 +162,7 @@
       }
     },
     {
-      "id": "prod_1794985820139_0",
+      "id": "prod_1794992078614_0",
       "name": "2MP Full-Color HD Analog Bullet Camera",
       "model": "CO-H-2BFDML(V)",
       "productCode": "CO-H-2BFDML(V)",
@@ -196,13 +196,8 @@
   "deletedProductIds": [
     "prod_1794379325896_0",
     "co-h-2dfdml(v",
-    "2mp full-color hd analog turret camera",
     "co-h-2dfdml-v",
     "prod_1793263399009_0",
-    "CO-H-2BFDML(V)",
-    "co-h-2bfdml(v)",
-    "CO-H-2DFDML(V)",
-    "co-h-2dfdml(v)",
     "prod_1794380192888_0",
     "prod_1794380245951_0",
     "prod_1794382089617_1",
@@ -210,7 +205,9 @@
     "co-h-2bfdml(v)_datasheet - image size 1920 x 1080 hd analog cameras surveillance hardware",
     "co-h-2bfdml-v-datasheet",
     "prod_1794382089617_0",
-    "prod_1794386288201_0"
+    "prod_1794386288201_0",
+    "prod_1794985820139_1",
+    "prod_1794985820139_0"
   ],
   "deletedInquiryIds": [
     "1",

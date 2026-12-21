@@ -1,17 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, Search, Menu, X, UserCheck, ChevronDown, ChevronRight } from './Icons';
+import { useBrands, brandOf, DEFAULT_BRAND } from '../controllers/brands';
 
 // ─── BRAND-CATEGORIZED LOOKMAN PRODUCTS TAXONOMY ───
-const MEGA_BRANDS = [
-  {
-    id: 'color-on',
-    name: 'Color On',
-    badge: 'Authorized National Partner',
-    accentColor: '#e73455',
-    tag: '24/7 Full Color'
-  }
-];
-
 const BRAND_MEGA_CATALOG = {
   'color-on': {
     id: 'color-on',
@@ -129,8 +120,10 @@ export default function Header({
   onOpenLogoReveal,
   onSearchClick,
   user,
-  isDarkSlide = true
+  isDarkSlide = true,
+  products = []
 }) {
+  const brands = useBrands();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileProductsOpen, setMobileProductsOpen] = useState(false);
   const [mobileSolutionsOpen, setMobileSolutionsOpen] = useState(false);
@@ -142,6 +135,7 @@ export default function Header({
   const [shineKey, setShineKey] = useState(0);
 
   const currentBrandData = BRAND_MEGA_CATALOG[activeMegaBrand] || BRAND_MEGA_CATALOG['color-on'];
+  const addedBrand = brands.slice(1).find(b => b.id === activeMegaBrand);
 
   useEffect(() => {
     let timeoutId;
@@ -173,7 +167,13 @@ export default function Header({
 
   const handleProductSelect = (catKey, subKey) => {
     setMegaMenuOpen(false);
-    onSelectCategory(catKey);
+    onSelectCategory(catKey, DEFAULT_BRAND.name);
+  };
+
+  const handleBrandSelect = (name, category = 'all') => {
+    setMegaMenuOpen(false);
+    setMobileMenuOpen(false);
+    onSelectCategory(category, name);
   };
 
   const handleSolutionSelect = (solId) => {
@@ -440,7 +440,7 @@ export default function Header({
               </div>
 
               <div className="flex flex-col gap-1.5">
-                {MEGA_BRANDS.map((brand) => {
+                {brands.map((brand) => {
                   const isActive = activeMegaBrand === brand.id;
                   return (
                     <button
@@ -496,6 +496,31 @@ export default function Header({
             {/* ── RIGHT PANEL: SELECTED BRAND'S PRODUCTS ── */}
             <div className="flex-1 min-w-0 flex flex-col justify-between">
 
+              {addedBrand ? (
+                <div className="text-left space-y-4">
+                  <h3 className="text-sm sm:text-[15px] font-heading font-bold hero-title-gradient pb-3 border-b border-slate-200/70">
+                    {addedBrand.name}
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-4 max-w-2xl whitespace-pre-line">{addedBrand.description}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {[...new Set(products.filter(p => brandOf(p) === addedBrand.name).map(p => p.category).filter(Boolean))].map(category => (
+                      <button
+                        key={category}
+                        onClick={() => handleBrandSelect(addedBrand.name, category)}
+                        className="text-[13px] font-heading font-bold px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:text-[#e73455] cursor-pointer"
+                      >
+                        {category}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    onClick={() => handleBrandSelect(addedBrand.name)}
+                    className="text-xs font-heading font-bold text-[#ea0004] hover:underline cursor-pointer"
+                  >
+                    Explore {addedBrand.name} Products →
+                  </button>
+                </div>
+              ) : (<>
               {/* Brand Header Banner */}
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-5 border-b border-slate-200/70 text-left">
                 <div className="flex items-center gap-2.5">
@@ -544,6 +569,7 @@ export default function Header({
                   </div>
                 ))}
               </div>
+              </>)}
 
             </div>
 
@@ -638,7 +664,7 @@ export default function Header({
                     <button
                       key={i}
                       onClick={() => {
-                        onSelectCategory(grp.categoryKey);
+                        onSelectCategory(grp.categoryKey, DEFAULT_BRAND.name);
                         setMobileMenuOpen(false);
                       }}
                       className="text-left p-2 rounded-lg bg-slate-50/80 hover:bg-rose-50/60 hover:text-[#ea0004] text-[12px] font-medium text-slate-700 transition-colors flex items-center justify-between border border-slate-100 cursor-pointer"
@@ -648,6 +674,17 @@ export default function Header({
                     </button>
                   ))}
                 </div>
+
+                {brands.slice(1).map(brand => (
+                  <button
+                    key={brand.id}
+                    onClick={() => handleBrandSelect(brand.name)}
+                    className="w-full text-left p-2 rounded-lg bg-slate-50/80 hover:bg-rose-50/60 hover:text-[#ea0004] text-[12px] font-bold text-slate-700 flex items-center justify-between border border-slate-100 cursor-pointer"
+                  >
+                    <span className="truncate">{brand.name}</span>
+                    <ChevronRight size={11} className="text-slate-400 shrink-0 ml-1" />
+                  </button>
+                ))}
 
                 <div className="pt-1 flex items-center justify-between px-1">
                   <button

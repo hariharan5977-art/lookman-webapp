@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { Shield } from './Icons';
-import useScrollReveal from '../hooks/useScrollReveal';
+import useScrollReveal from '../controllers/useScrollReveal';
 
 export default function TrustedSecuritySolutions({ onOpenQuoteWithDetails }) {
   const [sectionRevealRef, isVisible] = useScrollReveal({ threshold: 0.08 });
@@ -18,7 +18,7 @@ export default function TrustedSecuritySolutions({ onOpenQuoteWithDetails }) {
       title: "Supervised Home Protection",
       subtitle: "SMART RESIDENTIAL CCTV SETUP",
       image: "/solutions/solution_home_protection.webp",
-      fallbackImage: "/solutions/solution_home_protection.jpg",
+      fallbackImage: "/solutions/solution_home_protection.webp",
       desc: "Discreet low-light dome cameras, real-time AI motion alerts, and automated cloud backup recording."
     },
     {
@@ -26,7 +26,7 @@ export default function TrustedSecuritySolutions({ onOpenQuoteWithDetails }) {
       title: "Expert Camera Installation",
       subtitle: "CERTIFIED ENGINEERING SERVICES",
       image: "/solutions/solution_expert_installation.webp",
-      fallbackImage: "/solutions/solution_expert_installation.jpg",
+      fallbackImage: "/solutions/solution_expert_installation.webp",
       desc: "Full architectural site survey, precision mounting, structured cabling, and NVR matrix configuration."
     },
     {
@@ -34,7 +34,7 @@ export default function TrustedSecuritySolutions({ onOpenQuoteWithDetails }) {
       title: "Web/Cloud Security CCTV",
       subtitle: "ENTERPRISE 24/7 MONITORING",
       image: "/solutions/solution_web_cloud_cctv.webp",
-      fallbackImage: "/solutions/solution_web_cloud_cctv.jpg",
+      fallbackImage: "/solutions/solution_web_cloud_cctv.webp",
       desc: "End-to-end encrypted multi-stream remote live feeds and instant failover localized storage."
     },
     {
@@ -42,7 +42,7 @@ export default function TrustedSecuritySolutions({ onOpenQuoteWithDetails }) {
       title: "Industrial & Logistics Hubs",
       subtitle: "WAREHOUSE PERIMETER DEFENSE",
       image: "/solutions/solution_industrial_logistics.webp",
-      fallbackImage: "/solutions/solution_industrial_logistics.jpg",
+      fallbackImage: "/solutions/solution_industrial_logistics.webp",
       desc: "Long-range optical zoom, automatic license plate recognition, and loading dock coverage."
     },
     {
@@ -50,7 +50,7 @@ export default function TrustedSecuritySolutions({ onOpenQuoteWithDetails }) {
       title: "High-Security Banking Vaults",
       subtitle: "FINANCIAL ASSET PROTECTION",
       image: "/solutions/solution_banking_vaults.webp",
-      fallbackImage: "/solutions/solution_banking_vaults.jpg",
+      fallbackImage: "/solutions/solution_banking_vaults.webp",
       desc: "Biometric dual-authentication triggers, tamper-proof conduit lines, and ultra-high frame rate capture."
     },
     {
@@ -58,7 +58,7 @@ export default function TrustedSecuritySolutions({ onOpenQuoteWithDetails }) {
       title: "School & Campus Safety",
       subtitle: "CAMPUS-WIDE REAL-TIME SHIELD",
       image: "/solutions/solution_school_campus.webp",
-      fallbackImage: "/solutions/solution_school_campus.jpg",
+      fallbackImage: "/solutions/solution_school_campus.webp",
       desc: "Zero blind spot walkway surveillance, emergency lockdown integrations, and parent perimeter portals."
     }
   ];

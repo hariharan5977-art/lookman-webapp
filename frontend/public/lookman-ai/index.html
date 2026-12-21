@@ -168,6 +168,28 @@
     </div>
   </div>
 
+  <script>
+    (function() {
+      window.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+      }, true);
+      window.addEventListener('keydown', function(e) {
+        var key = (e.key || '').toUpperCase();
+        var ctrlOrCmd = e.ctrlKey || e.metaKey;
+        var shiftOrAlt = e.shiftKey || e.altKey;
+        if (
+          e.key === 'F12' ||
+          e.keyCode === 123 ||
+          (ctrlOrCmd && shiftOrAlt && (key === 'I' || key === 'J' || key === 'C' || key === 'K')) ||
+          (ctrlOrCmd && (key === 'U' || key === 'S'))
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+      }, true);
+    })();
+  </script>
   <script src="js/chat.js"></script>
 </body>
 </html>

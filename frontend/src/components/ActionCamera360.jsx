@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, ShieldAlert, UserCheck, MotionTargetIcon, Play, Pause, Activity } from './Icons';
-import useScrollReveal from '../hooks/useScrollReveal';
+import useScrollReveal from '../controllers/useScrollReveal';
 import {
   createDetectionTiles,
   filterObjectDetections,
@@ -8,7 +8,7 @@ import {
   mapBoxToOverlay,
   suppressDuplicateDetections,
   stabilizeDetections
-} from '../utils/smartCameraDetection';
+} from '../controllers/smartCameraDetection';
 
 const SMART_AI_DEMO_VIDEO = '/videos/indian_society_cctv_30s.mp4';
 const SMART_AI_DEMO_POSTER = '/videos/indian_society_cctv_poster.jpg';

@@ -14,7 +14,7 @@ import {
   Radio,
   Sparkles
 } from 'lucide-react';
-import { API_BASE } from '../api';
+import { API_BASE } from '../controllers/api';
 
 export default function ContactPage({ onOpenQuoteWithDetails }) {
   const [formData, setFormData] = useState({

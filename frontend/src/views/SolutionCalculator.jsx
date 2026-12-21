@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Calculator, HardDrive, Server, Shield, CheckCircle2, ChevronRight, Sliders, Sparkles } from './Icons';
+import { Calculator, HardDrive, Server, Shield, CheckCircle2, ChevronRight, Sliders, Sparkles } from '../components/Icons';
 
 export default function SolutionCalculator({ onOpenQuoteWithDetails }) {
   const [facilityType, setFacilityType] = useState('warehouse');

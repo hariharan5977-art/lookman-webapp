@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { Sparkles } from './Icons';
-import useScrollReveal from '../hooks/useScrollReveal';
+import useScrollReveal from '../controllers/useScrollReveal';
 
 export default function CustomerStories() {
   const [storiesRef, isVisible] = useScrollReveal({ threshold: 0.1 });

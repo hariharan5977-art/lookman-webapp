@@ -7,20 +7,19 @@ import PowerfulCapabilities from './components/PowerfulCapabilities';
 import ActionCamera360 from './components/ActionCamera360';
 import CustomerStories from './components/CustomerStories';
 import ContactQuoteModal from './components/ContactQuoteModal';
-import AdminPage from './components/AdminPage';
-import ProductCatalog from './components/ProductCatalog';
-import SolutionCalculator from './components/SolutionCalculator';
-import SolutionsPage from './components/SolutionsPage';
-import BrandsPage from './components/BrandsPage';
-import AboutUsPage from './components/AboutUsPage';
-import ContactPage from './components/ContactPage';
+import AdminPage from './views/AdminPage';
+import ProductCatalog from './views/ProductCatalog';
+import SolutionCalculator from './views/SolutionCalculator';
+import SolutionsPage from './views/SolutionsPage';
+import BrandsPage from './views/BrandsPage';
+import AboutUsPage from './views/AboutUsPage';
+import ContactPage from './views/ContactPage';
 import Footer from './components/Footer';
 import AchievementsStrip from './components/AchievementsStrip';
 import WhatsAppButton from './components/WhatsAppButton';
-import LogoReveal from './components/LogoReveal';
-import { API_BASE } from './api';
-import ALL_LOOKMAN_PRODUCTS from './data/allProducts.json';
-import { resolveProductCode, resolveProductName } from './utils/productUtils';
+import { API_BASE } from './controllers/api';
+import ALL_LOOKMAN_PRODUCTS from './models/allProducts.json';
+import { resolveProductCode, resolveProductName } from './controllers/productUtils';
 
 // ── SPA BROWSER ROUTING & HISTORY SYNCHRONIZER ──
 const parseRouteFromHash = (hashString) => {
@@ -52,6 +51,7 @@ const parseRouteFromHash = (hashString) => {
     return {
       view: 'catalog',
       category: searchParams.get('category') || undefined,
+      brand: searchParams.get('brand') || undefined,
       model: searchParams.get('model') || undefined
     };
   }
@@ -86,6 +86,9 @@ const buildHashForView = (view, options = {}) => {
     const params = new URLSearchParams();
     if (options.category && options.category !== 'all') {
       params.set('category', options.category);
+    }
+    if (options.brand) {
+      params.set('brand', options.brand);
     }
     if (options.model) {
       params.set('model', options.model);
@@ -126,6 +129,10 @@ export default function App() {
     return 'all';
   });
 
+  const [selectedBrand, setSelectedBrand] = useState(() => (
+    typeof window !== 'undefined' ? parseRouteFromHash().brand || null : null
+  ));
+
   const [selectedSolutionId, setSelectedSolutionId] = useState(() => {
     if (typeof window !== 'undefined') {
       const initRoute = parseRouteFromHash();
@@ -145,8 +152,7 @@ export default function App() {
   const [contactOpen, setContactOpen] = useState(false);
   const [quoteDetails, setQuoteDetails] = useState('');
   const [adminOpen, setAdminOpen] = useState(false);
-  const [logoRevealOpen, setLogoRevealOpen] = useState(false);
-  const [user, setUser] = useState(null);
+    const [user, setUser] = useState(null);
 
   const [heroBgIndex, setHeroBgIndex] = useState(0);
   const heroBgs = [
@@ -157,12 +163,12 @@ export default function App() {
   ];
 
   useEffect(() => {
-    if (viewMode !== 'home' || contactOpen || adminOpen || logoRevealOpen) return;
+    if (viewMode !== 'home' || contactOpen || adminOpen) return;
     const timer = setInterval(() => {
       setHeroBgIndex((prev) => (prev + 1) % heroBgs.length);
     }, 3500);
     return () => clearInterval(timer);
-  }, [viewMode, heroBgs.length, contactOpen, adminOpen, logoRevealOpen]);
+  }, [viewMode, heroBgs.length, contactOpen, adminOpen]);
 
   // ── COMPREHENSIVE BROWSER HISTORY (BACK/FORWARD ARROWS) ENGINE ──
   useEffect(() => {
@@ -454,6 +460,7 @@ export default function App() {
       if (options.category) {
         setSelectedCategory(options.category);
       }
+      setSelectedBrand(options.brand || null);
       setSelectedProductModel(options.model || null);
       setViewMode('catalog');
     } else if (view === 'solutions') {
@@ -509,11 +516,11 @@ export default function App() {
     setContactOpen(true);
   };
 
-  const handleCategorySelect = (cat) => {
+  const handleCategorySelect = (cat, brand) => {
     if (cat === 'home') {
       navigateTo('home');
     } else if (cat === 'all' || cat === 'products' || cat === 'catalog') {
-      navigateTo('catalog', { category: 'All' });
+      navigateTo('catalog', { category: 'All', brand });
     } else if (cat === 'admin') {
       navigateTo('admin');
     } else if (cat === 'solutions') {
@@ -527,7 +534,7 @@ export default function App() {
     } else if (cat === 'calculator') {
       navigateTo('calculator');
     } else {
-      navigateTo('catalog', { category: cat });
+      navigateTo('catalog', { category: cat, brand });
     }
   };
 
@@ -574,7 +581,7 @@ export default function App() {
                       ? '/contact_support_hero_v3.webp'
                       : viewMode === 'about'
                       ? '/about_corporate_hero.webp'
-                      : '/hero_light_slide1.jpg'
+                      : '/hero_slide1_anpr.png'
                   }')`,
                   backgroundPosition:
                     viewMode === 'contact'
@@ -593,6 +600,7 @@ export default function App() {
 
           {/* 100% Full Width Transparent Header Layer with Adaptive Opposite Text Contrast */}
           <Header
+            products={products}
             activeCategory={
               viewMode === 'catalog'
                 ? 'products'
@@ -611,7 +619,6 @@ export default function App() {
             onOpenContact={() => handleOpenQuoteWithDetails('')}
             onOpenAdmin={handleOpenAdmin}
             onOpenCalculator={() => navigateTo('calculator')}
-            onOpenLogoReveal={() => setLogoRevealOpen(true)}
             onSearchClick={() => navigateTo('catalog')}
             user={user}
             isDarkSlide={viewMode === 'home' ? [true, true, false, true][heroBgIndex % 4] : true}
@@ -662,6 +669,7 @@ export default function App() {
         /* CALCULATOR & ADMIN PAGES HEADER */
         <div className="relative bg-[#f8f9fc] border-b border-[#eaecf0] z-40">
           <Header
+            products={products}
             activeCategory={viewMode === 'admin' ? 'admin' : 'calculator'}
             onSelectCategory={handleCategorySelect}
             onSelectSolution={handleSolutionSelect}
@@ -688,13 +696,15 @@ export default function App() {
             <ProductCatalog
               products={products}
               selectedCategory={selectedCategory}
+              selectedBrand={selectedBrand}
+              onSelectBrand={(brand) => navigateTo('catalog', { category: selectedCategory, brand })}
               selectedModel={selectedProductModel}
-              onSelectModel={(model) => navigateTo('catalog', { category: selectedCategory, model })}
+              onSelectModel={(model) => navigateTo('catalog', { category: selectedCategory, brand: selectedBrand, model })}
               onClearModel={() => {
                 if (window.history.length > 1 && window.location.hash.includes('model=')) {
                   window.history.back();
                 } else {
-                  navigateTo('catalog', { category: selectedCategory });
+                  navigateTo('catalog', { category: selectedCategory, brand: selectedBrand });
                 }
               }}
               onSelectCategory={handleCategorySelect}

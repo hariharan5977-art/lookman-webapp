@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import useScrollReveal from '../hooks/useScrollReveal';
+import useScrollReveal from '../controllers/useScrollReveal';
 
 export default function PowerfulCapabilities() {
   const [capRef, isVisible] = useScrollReveal({ threshold: 0.1 });

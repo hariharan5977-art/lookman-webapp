@@ -1,4 +1,4 @@
-import { API_BASE } from '../api';
+import { API_BASE } from './api';
 
 /**
  * Dedicated Product Identification & Code Resolver Utility for Lookman CCTV
@@ -82,6 +82,9 @@ export function resolveProductCode(p) {
   if (genericMatch && genericMatch[1] && !isDescriptiveText(genericMatch[1])) {
     return genericMatch[1].toUpperCase();
   }
+
+  // The guesses below invent Color On codes, so other brands keep their own text
+  if (p.brand && p.brand !== 'Color On') return rawModel || (p.name || '').trim() || rawId;
 
   // 5. Intelligent hardware mapping based on camera form-factor, resolution & type:
   const textUpper = pool.toUpperCase();

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronRight } from './Icons';
-import SolutionFlowChart from './SolutionFlowChart';
+import { ChevronRight } from '../components/Icons';
+import SolutionFlowChart from '../components/SolutionFlowChart';
 
 // ─── LOOKMAN ENTERPRISE SOLUTIONS DATASET (MATCHING TVT SOLUTION PATTERN) ───
 export const SOLUTIONS_DATA = [
@@ -104,7 +104,7 @@ export const SOLUTIONS_DATA = [
     applications: [
       { src: '/cctv_industrial_view.jpg', title: 'High-Bay Logistics Warehouse' },
       { src: '/triple_cctv_pole_system.jpg', title: 'Perimeter Speed Dome Pole Array' },
-      { src: '/hero_slide2_makeinindia.jpg', title: 'Manufacturing Shop Floor' },
+      { src: '/hero_slide2_makeinindia.png', title: 'Manufacturing Shop Floor' },
       { src: '/cctv_indian_society_gate.jpg', title: 'Main Freight Gate & Weighbridge ANPR' }
     ]
   },

@@ -1,5 +1,5 @@
 import React from 'react';
-import useScrollReveal from '../hooks/useScrollReveal';
+import useScrollReveal from '../controllers/useScrollReveal';
 
 /* Gradient icon wrappers matching the exact Icons.jsx style */
 function UsersGradIcon({ size = 36 }) {

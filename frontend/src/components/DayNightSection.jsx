@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Sparkles, Sun, Moon, HomeIcon, Building2, Shield, GraduationCap } from './Icons';
-import useScrollReveal from '../hooks/useScrollReveal';
+import useScrollReveal from '../controllers/useScrollReveal';
 
 export default function DayNightSection({ onOpenQuoteWithDetails }) {
   const [dayNightRef, isVisible] = useScrollReveal({ threshold: 0.1 });

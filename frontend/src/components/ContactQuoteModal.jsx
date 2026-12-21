@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Send, CheckCircle2, Check, Plus, Package } from './Icons';
 import { Minus } from 'lucide-react';
-import { API_BASE } from '../api';
-import ALL_LOOKMAN_PRODUCTS from '../data/allProducts.json';
-import { resolveProductCode, resolveProductName } from '../utils/productUtils';
+import { API_BASE } from '../controllers/api';
+import ALL_LOOKMAN_PRODUCTS from '../models/allProducts.json';
+import { resolveProductCode, resolveProductName } from '../controllers/productUtils';
 
 const INSTALLATION_AREAS = [
   { id: 'school', name: 'School', desc: 'Campuses, Classrooms & Hallways', emoji: '🏫' },

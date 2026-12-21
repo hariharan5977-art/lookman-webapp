@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import * as XLSX from 'xlsx';
 import JSZip from 'jszip';
-import { parsePdfDatasheet } from '../utils/pdfParser';
-import { removeWhiteBackgroundFromImage } from '../utils/imageTransparency';
+import { parsePdfDatasheet } from '../controllers/pdfParser';
+import { removeWhiteBackgroundFromImage } from '../controllers/imageTransparency';
 import { 
   resolveProductCode, 
   resolveProductName, 
@@ -11,7 +11,7 @@ import {
   getGoogleDriveDirectDownloadUrl, 
   getGoogleDriveViewUrl, 
   downloadProductDatasheet 
-} from '../utils/productUtils';
+} from '../controllers/productUtils';
 import { 
   Lock, 
   LogOut, 
@@ -34,9 +34,11 @@ import {
   Download,
   Edit,
   ExternalLink
-} from './Icons';
-import { API_BASE } from '../api';
-import ALL_LOOKMAN_PRODUCTS from '../data/allProducts.json';
+} from '../components/Icons';
+import { API_BASE } from '../controllers/api';
+import { useBrands, brandOf, DEFAULT_BRAND } from '../controllers/brands';
+import BrandPicker from '../components/BrandPicker';
+import ALL_LOOKMAN_PRODUCTS from '../models/allProducts.json';
 
 export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
   const [loginEmail, setLoginEmail] = useState('lookman@lookmanai.com');
@@ -53,6 +55,9 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
   const [inquirySearch, setInquirySearch] = useState('');
   const [productSearch, setProductSearch] = useState('');
   const [productCategoryFilter, setProductCategoryFilter] = useState('all');
+  const [productBrandFilter, setProductBrandFilter] = useState('all');
+  const [importBrand, setImportBrand] = useState(DEFAULT_BRAND.name);
+  const brands = useBrands();
 
   // ── DATASHEET BATCH UPLOAD STATE (REPLACES SINGLE PRODUCT TECHNIQUE) ──
   const [datasheetFile, setDatasheetFile] = useState(null);
@@ -475,21 +480,21 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     const m = (model || '').toUpperCase();
     const c = (category || '').toUpperCase();
     if (m.includes('TURRET') || m.includes('2D') || m.includes('EYEBALL') || m.includes('DOME')) {
-      return '/CO-H-2DFDML(V).png';
+      return '/color_on_turret_hd.png';
     }
     if (m.includes('BULLET') || m.includes('2B') || m.includes('CO-H')) {
-      return '/CO-H-2BFDML(V).png';
+      return '/color_on_bullet_hd.png';
     }
     if (m.includes('VPS') || m.includes('PTZ') || c.includes('PTZ')) {
-      return '/SIP-VPS8032AI.png';
+      return '/color_on_ptz_dome.png';
     }
     if (m.includes('SNVR') || m.includes('NVR') || c.includes('NVR')) {
-      return '/SNVR-V0432AI.png';
+      return '/color_on_nvr_chassis.png';
     }
     if (m.includes('XVR') || m.includes('DVR') || c.includes('DVR') || c.includes('HYBRID')) {
-      return '/SXVR-V1615L.png';
+      return '/color_on_xvr_chassis.png';
     }
-    return '/CO-H-2BFDML(V).png';
+    return '/color_on_bullet_hd.png';
   };
 
   // ── STRICT EXACT IMAGE EXTRACTION ENGINE ──
@@ -572,6 +577,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
         resolvedCode = rawModel;
       } else {
         resolvedCode = resolveProductCode({
+          brand: importBrand,
           productCode: rawProductCode,
           model: rawModel,
           name: rawProductName,
@@ -744,6 +750,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
 
       normalized.push({
         id: 'ds_preview_' + idx,
+        brand: importBrand,
         model,
         productCode: model,
         name,
@@ -789,13 +796,13 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     // 1. PDF Datasheet Engine (Extracts specs, visual snapshot, & attaches PDF)
     if (file.name.toLowerCase().endsWith('.pdf')) {
       try {
-        const products = await parsePdfDatasheet(file);
+        const products = await parsePdfDatasheet(file, importBrand);
         if (!products || products.length === 0) {
           setParseError('Could not extract any product information from this PDF. Please verify that the PDF contains readable text or camera specifications.');
           setIsParsing(false);
           return;
         }
-        setParsedProducts(products);
+        setParsedProducts(products.map(p => ({ ...p, brand: importBrand })));
         setPreviewRowIndex(0);
         setIsParsing(false);
         setParseError('');
@@ -858,12 +865,8 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
   const handleDownloadSampleTemplate = () => {
     const headers = ['Product Name', 'Product Code', 'Category', 'Resolution', 'Sensor', 'Night Vision', 'Audio', 'Power', 'Casing', 'Description', 'Image', 'Drive Link'];
     const rows = [
-      ['4MP Super HD AI Bullet Camera', 'SIP-VB402ADA', 'HD IP Camera', '4MP Super HD', '1/2.8" Progressive Scan CMOS', 'Smart IR 40m', 'Built-in Mic', 'PoE / 12V DC', 'IP67 Weatherproof Metal', 'Ultra high resolution AI bullet camera with smart motion analytics.', '/SIP-VB401ADA.png', 'https://drive.google.com/file/d/1exampleDriveIdForSIPVB402ADA/view?usp=sharing'],
-      ['4MP Color Night Vision Dome Camera', 'SIP-VD402FDMA', 'HD IP Camera', '4MP Super HD', '1/2.8" CMOS', 'Color Night Vision 30m', 'Two-way Audio', 'PoE / 12V DC', 'IK10 Vandal-proof Dome', 'Vandal dome camera with facial recognition & intrusion alert.', '/SIP-VD401FDMA.png', 'https://drive.google.com/file/d/1exampleDriveIdForSIPVD402FDMA/view?usp=sharing'],
-      ['2MP Full-Color HD Analog Bullet Camera', 'CO-H-2BFDML(V)', 'HD Analog Cameras', '2MP 1080P Full HD', '1/2.8" Progressive Scan CMOS', '24/7 Full Color 30m', 'Built-in Audio Mic', '12V DC', 'IP66 Weatherproof', 'Full color day/night analog bullet camera with built-in mic.', '/CO-H-2BFDML(V).png', 'https://drive.google.com/file/d/1exampleDriveIdForCOH2BFDML/view?usp=sharing'],
-      ['2MP Full-Color HD Analog Turret Camera', 'CO-H-2DFDML(V)', 'HD Analog Cameras', '2MP 1080P Full HD', '1/2.8" Progressive Scan CMOS', '24/7 Full Color 20m', 'Built-in Audio Mic', '12V DC', 'IP66 Weatherproof', 'Full color day/night analog turret camera with built-in mic.', '/CO-H-2DFDML(V).png', 'https://drive.google.com/file/d/1exampleDriveIdForCOH2DFDML/view?usp=sharing'],
-      ['4MP 32x Starlight PTZ Dome Camera', 'SIP-VPS4032AI', 'PTZ Cameras', '4MP 32x Optical Zoom', '1/1.8" STARVIS CMOS', 'Laser IR 150m', 'Audio In/Out', 'PoE+ / 24V AC', 'IP67 Auto-tracking Dome', 'High speed PTZ camera with 360 degree endless rotation and ANPR.', '/SIP-VPS2032AI.png', 'https://drive.google.com/file/d/1exampleDriveIdForPTZ4032/view?usp=sharing'],
-      ['32 Channel 4K AI NVR', 'SNVR-V0432AI', 'NVRS', '4K 32-Channel NVR', '-', '-', 'Audio In/Out', '220V AC', '1.5U Rackmount', '32-channel AI network video recorder with 4 SATA bays and smart playback.', '/SNVR-V0232AI.png', 'https://drive.google.com/file/d/1exampleDriveIdForNVR0432/view?usp=sharing']
+      ['2MP Full-Color HD Analog Bullet Camera', 'CO-H-2BFDML(V)', 'HD Analog Cameras', '2MP 1080P Full HD', '1/2.8" Progressive Scan CMOS', '24/7 Full Color 30m', 'Built-in Audio Mic', '12V DC', 'IP67 Weatherproof', 'Full color day/night analog bullet camera with built-in mic.', '/color_on_bullet_hd.png', 'https://drive.google.com/file/d/1exampleDriveIdForCOH2BFDML/view?usp=sharing'],
+      ['2MP Full-Color HD Analog Turret Camera', 'CO-H-2DFDML(V)', 'HD Analog Cameras', '2MP 1080P Full HD', '1/2.8" Progressive Scan CMOS', '24/7 Full Color 20m', 'Built-in Audio Mic', '12V DC', 'IP67 Weatherproof', 'Full color day/night analog turret camera with built-in mic.', '/color_on_turret_hd.png', 'https://drive.google.com/file/d/1exampleDriveIdForCOH2DFDML/view?usp=sharing']
     ];
 
     const csvContent = [
@@ -911,7 +914,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
 
     const timestamp = Date.now();
     const formattedProducts = parsedProducts.map((p, idx) => {
-      const code = resolveProductCode(p);
+      const code = resolveProductCode({ ...p, brand: importBrand });
       const name = resolveProductName(p);
       const driveLink = p.driveLink || '';
       const directDownload = driveLink ? getGoogleDriveDirectDownloadUrl(driveLink) : (p.datasheetPdf || '');
@@ -921,12 +924,14 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
         model: code,
         productCode: code,
         title: p.title || `${name} surveillance hardware from Lookman.`,
+        brand: importBrand,
         slug: code.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
         category: p.category,
         categories: [p.category],
         description: p.description,
         fullText: p.fullText || '',
-        image: p.image,
+        // Never give another brand's product a Color On picture
+        image: importBrand !== DEFAULT_BRAND.name && (!p.image || p.image.startsWith('/color_on_')) ? '/camera_unbranded.png' : p.image,
         driveLink: driveLink,
         datasheetPdf: directDownload || p.datasheetPdf || '',
         datasheetPdfName: p.datasheetPdfName || `${code}_datasheet.pdf`,
@@ -962,11 +967,11 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     let updatedCustom = [];
 
     if (importMode === 'replace') {
-      updatedCustom = formattedProducts;
+      updatedCustom = [...formattedProducts, ...existingCustom.filter(p => brandOf(p) !== importBrand)];
     } else if (importMode === 'update') {
       const map = new Map();
-      existingCustom.forEach(p => map.set(String(p.name || p.id).toLowerCase(), p));
-      formattedProducts.forEach(p => map.set(String(p.name || p.id).toLowerCase(), p));
+      existingCustom.forEach(p => map.set(`${brandOf(p)}|${p.name || p.id}`.toLowerCase(), p));
+      formattedProducts.forEach(p => map.set(`${p.brand}|${p.name || p.id}`.toLowerCase(), p));
       updatedCustom = Array.from(map.values());
     } else {
       // Imports get unique IDs; fallback model codes and generated names are not product identities.
@@ -1084,6 +1089,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
       name: name,
       model: code,
       productCode: code,
+      brand: brandOf(product),
       title: product.title || `${name} surveillance hardware from Lookman.`,
       category: typeof product.category === 'string' ? product.category : 'HD Analog Cameras',
       resolution: product.specs?.resolution || '1080P Full HD',
@@ -1175,7 +1181,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     setModalPdfNotice('');
 
     try {
-      const products = await parsePdfDatasheet(file);
+      const products = await parsePdfDatasheet(file, editingProductModal.brand);
       const extracted = products && products.length > 0 ? products[0] : null;
       let cleanPdfImage = extracted?.image;
       if (cleanPdfImage) {
@@ -1280,9 +1286,10 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
       const searchMatch = !productSearch.trim() || 
         (p.name && p.name.toLowerCase().includes(productSearch.toLowerCase())) ||
         (p.description && p.description.toLowerCase().includes(productSearch.toLowerCase()));
-      return catMatch && searchMatch;
+      const brandMatch = productBrandFilter === 'all' || brandOf(p) === productBrandFilter;
+      return catMatch && searchMatch && brandMatch;
     });
-  }, [productsList, productCategoryFilter, productSearch]);
+  }, [productsList, productCategoryFilter, productSearch, productBrandFilter]);
 
   // ──────────────────────────────────────────────────────────────────────────
   // VIEW 1: DEDICATED ADMINISTRATOR LOGIN PAGE
@@ -1595,6 +1602,16 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                   />
                 </div>
 
+                <select
+                  aria-label="Filter by brand"
+                  value={productBrandFilter}
+                  onChange={(e) => setProductBrandFilter(e.target.value)}
+                  className="py-2 px-3 bg-slate-50 border border-gray-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-[#ea0004] cursor-pointer"
+                >
+                  <option value="all">All Brands</option>
+                  {brands.map(b => <option key={b.id} value={b.name}>{b.name}</option>)}
+                </select>
+
                 <select 
                   value={productCategoryFilter}
                   onChange={(e) => setProductCategoryFilter(e.target.value)}
@@ -1740,6 +1757,20 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                 </button>
               </div>
             </div>
+
+            <BrandPicker
+              brands={brands}
+              value={importBrand}
+              onChange={(brand) => {
+                setImportBrand(brand);
+                // Product codes are read per brand, so a parsed preview has to be read again
+                if (parsedProducts.length > 0) {
+                  setParsedProducts([]);
+                  setDatasheetFile(null);
+                  setParseError(`Brand changed to ${brand}. Upload the datasheet again.`);
+                }
+              }}
+            />
 
             {/* Optional Paste Text Box */}
             {showPasteBox && (
@@ -1935,7 +1966,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                       >
                         <option value="append">Append (Add to Catalog)</option>
                         <option value="update">Update Matching Models</option>
-                        <option value="replace">Replace Custom Catalog</option>
+                        <option value="replace">Replace {importBrand} Catalog</option>
                       </select>
                     </div>
 
@@ -2372,8 +2403,8 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
           EDIT PRODUCT MODAL (LIVE DB UPDATE)
           ══════════════════════════════════════════════════════════════════════ */}
       {editingProductModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-2xl w-full border border-gray-200 shadow-2xl p-6 sm:p-8 space-y-6 my-8">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-start justify-center p-4 pt-20 overflow-y-auto animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-2xl w-full border border-gray-200 shadow-2xl p-6 sm:p-8 space-y-6 my-auto">
             <div className="flex items-center justify-between pb-4 border-b border-gray-100">
               <div>
                 <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full inline-block">
@@ -2421,6 +2452,12 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
             )}
 
             <form onSubmit={handleSaveEditProduct} className="space-y-4 text-xs">
+              <BrandPicker
+                brands={brands}
+                value={editingProductModal.brand}
+                onChange={(brand) => setEditingProductModal(prev => ({ ...prev, brand }))}
+              />
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Camera Name *</label>
@@ -2491,7 +2528,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                 <div className="flex items-center gap-3 flex-wrap sm:flex-nowrap">
                   <div className="w-14 h-14 rounded-xl bg-slate-100/90 border border-gray-200 p-1 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
                     <img
-                      src={editingProductModal.image || '/CO-H-2BFDML(V).png'}
+                      src={editingProductModal.image || '/color_on_bullet_hd.png'}
                       alt="Preview"
                       className="max-h-full max-w-full object-contain drop-shadow-sm"
                     />
@@ -2500,7 +2537,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                     type="text"
                     value={editingProductModal.image}
                     onChange={(e) => setEditingProductModal({ ...editingProductModal, image: e.target.value })}
-                    placeholder="/CO-H-2BFDML(V).png or data:image/png;base64,..."
+                    placeholder="/color_on_bullet_hd.png or data:image/png;base64,..."
                     className="flex-1 bg-slate-50 border border-gray-200 focus:border-[#ea0004] text-[#12182b] p-2.5 rounded-xl outline-none font-mono text-[11px] min-w-[160px]"
                   />
                   <label className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold cursor-pointer transition-colors flex items-center gap-1.5 shrink-0 shadow-2xs">
