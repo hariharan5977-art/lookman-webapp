@@ -3,7 +3,7 @@ import { ChevronRight, ArrowRight } from 'lucide-react';
 import { useBrands } from '../controllers/brands';
 
 export default function BrandsPage({ onSelectCategory, onOpenQuote }) {
-  const [selectedBrand, setSelectedBrand] = useState('color-on');
+  const [selectedBrand, setSelectedBrand] = useState('all');
   const brands = useBrands();
   const BRANDS_LIST = [{ id: 'all', name: 'All Brands' }, ...brands];
   const visibleBrands = selectedBrand === 'all' ? brands : brands.filter(b => b.id === selectedBrand);
