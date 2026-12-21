@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
 import JSZip from 'jszip';
 import { parsePdfDatasheet } from '../controllers/pdfParser';
@@ -2403,7 +2404,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
       {/* ══════════════════════════════════════════════════════════════════════
           EDIT PRODUCT MODAL (LIVE DB UPDATE)
           ══════════════════════════════════════════════════════════════════════ */}
-      {editingProductModal && (
+      {editingProductModal && createPortal(
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-start justify-center p-4 pt-20 overflow-y-auto animate-in fade-in">
           <div className="bg-white rounded-3xl max-w-2xl w-full border border-gray-200 shadow-2xl p-6 sm:p-8 space-y-6 my-auto">
             <div className="flex items-center justify-between pb-4 border-b border-gray-100">
@@ -2729,11 +2730,12 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ── PERMANENT DELETE CONFIRMATION MODAL ── */}
-      {productToDelete && (
+      {productToDelete && createPortal(
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-gray-100 space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-red-50 text-[#ea0004] border border-red-200 flex items-center justify-center mx-auto">
@@ -2766,11 +2768,12 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ── QUOTE REQUEST / INQUIRY DELETE CONFIRMATION MODAL ── */}
-      {inquiryToDelete && (
+      {inquiryToDelete && createPortal(
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-gray-100 space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-red-50 text-[#ea0004] border border-red-200 flex items-center justify-center mx-auto">
@@ -2803,7 +2806,8 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
