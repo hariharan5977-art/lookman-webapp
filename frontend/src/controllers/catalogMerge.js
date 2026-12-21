@@ -6,6 +6,15 @@ const productKey = (p) => {
 export const sameProduct = (a, b) => Boolean(productKey(a)) && productKey(a) === productKey(b);
 
 const idOf = (p) => String(p.id || '').toLowerCase().trim();
+const isEmpty = (value) => !value || Object.keys(value).length === 0;
+
+// Database records hold no key features, so the built-in copy still supplies them
+const withBuiltInExtras = (record, builtIn) => {
+  const extras = ['keyFeatures', 'functions']
+    .filter(key => isEmpty(record[key]) && !isEmpty(builtIn?.[key]))
+    .map(key => [key, builtIn[key]]);
+  return extras.length ? { ...record, ...Object.fromEntries(extras) } : record;
+};
 
 // The built-in catalog is a fallback copy: it (and any cached copy of it) gives way to the database's record.
 export function mergeCatalog(cached, backend, builtIns) {
@@ -14,5 +23,5 @@ export function mergeCatalog(cached, backend, builtIns) {
   const hasId = (p) => idOf(p) !== '' && combined.some(e => idOf(e) === idOf(p));
   backend.forEach(p => { if (!hasId(p)) combined.push(p); });
   builtIns.forEach(p => { if (!hasId(p) && !combined.some(e => sameProduct(e, p))) combined.push(p); });
-  return combined;
+  return combined.map(p => withBuiltInExtras(p, builtIns.find(b => sameProduct(b, p))));
 }

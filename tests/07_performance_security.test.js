@@ -80,14 +80,24 @@ async function runPerformanceAndSecurityTests(reporter) {
         throw new Error(`Expected /api/auth/me without token to return 401, got ${unauthResp.status}`);
       }
 
-      // Test POST /api/products without payload -> should return 400 Bad Request
+      // Test POST /api/products without a login -> should return 401 Unauthorized
       const badProductResp = await fetch(`${API_URL}/products`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({})
       });
-      if (badProductResp.status !== 400) {
-        throw new Error(`Expected /api/products empty body to return 400, got ${badProductResp.status}`);
+      if (badProductResp.status !== 401) {
+        throw new Error(`Expected /api/products without a login to return 401, got ${badProductResp.status}`);
+      }
+
+      // Test the public inquiry form with an empty payload -> should return 400 Bad Request
+      const badInquiryResp = await fetch(`${API_URL}/inquiries`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      if (badInquiryResp.status !== 400) {
+        throw new Error(`Expected /api/inquiries empty body to return 400, got ${badInquiryResp.status}`);
       }
 
       reporter.record({
@@ -96,7 +106,7 @@ async function runPerformanceAndSecurityTests(reporter) {
         name: 'Backend API security boundary & 401/400 HTTP error code integrity',
         status: 'PASS',
         durationMs: Date.now() - tSecApi,
-        details: 'Verified 401 on unauthenticated /api/auth/me and 400 on empty /api/products.'
+        details: 'Verified 401 without a login and 400 on an empty inquiry.'
       });
     } catch (err) {
       reporter.record({

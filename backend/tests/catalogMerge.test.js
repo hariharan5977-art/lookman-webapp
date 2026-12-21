@@ -9,6 +9,10 @@ test('catalog merge shows each camera once without dropping real products', asyn
   const db = [{ id: 'prod_1', model: 'CO-1', brand: 'Color On' }];
 
   assert.deepStrictEqual(ids([], db, builtIns), ['prod_1', 'CO-2']);
+  // what the database record has none of still comes from the built-in; what it has wins
+  const rich = [{ id: 'CO-1', model: 'CO-1', keyFeatures: ['built-in'] }];
+  assert.deepStrictEqual(mergeCatalog([], [{ ...db[0], keyFeatures: [] }], rich)[0].keyFeatures, ['built-in']);
+  assert.deepStrictEqual(mergeCatalog([], [{ ...db[0], keyFeatures: ['own'] }], rich)[0].keyFeatures, ['own']);
   // a cached copy of a built-in gives way to the database record
   assert.deepStrictEqual(ids([builtIns[0]], db, builtIns), ['prod_1', 'CO-2']);
   // database offline: built-ins and cached edits still show

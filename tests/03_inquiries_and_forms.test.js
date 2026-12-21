@@ -68,7 +68,14 @@ async function runInquiryAndFormTests(reporter) {
       const shotAfter = await captureScreenshot('form_submitted_success');
 
       // Verify directly with backend API that inquiry persisted
-      const apiResp = await fetch(`${API_URL}/inquiries`);
+      // reading inquiries needs an admin login
+      const login = await fetch(`${API_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'lookman@lookmanai.com', password: process.env.ADMIN_PASSWORD || '' })
+      });
+      const { token } = await login.json();
+      const apiResp = await fetch(`${API_URL}/inquiries`, { headers: { Authorization: `Bearer ${token}` } });
       const apiJson = await apiResp.json();
       const foundInquiry = apiJson.inquiries.find(i => i.email === testEmail || i.name === testName);
 
