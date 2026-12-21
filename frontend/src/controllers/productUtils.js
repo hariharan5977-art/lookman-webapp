@@ -38,6 +38,9 @@ export function isDescriptiveText(str) {
 export function resolveProductCode(p) {
   if (!p) return 'CO-H-2DFDML(V)';
 
+  // Another brand's stored code is shown as written, spaces included ("RMT D104 PL")
+  if (p.brand && p.brand !== 'Color On' && String(p.productCode || '').trim()) return String(p.productCode).trim();
+
   // 1. Check if dedicated code property is already provided and valid
   const explicitCodes = [
     p.productCode,

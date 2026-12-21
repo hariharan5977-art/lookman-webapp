@@ -1142,6 +1142,8 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     setModalPdfNotice('');
     const code = resolveProductCode(product);
     const name = resolveProductName(product);
+    // only Color On products get standard values for what they do not state
+    const standard = (value) => (brandOf(product) === DEFAULT_BRAND.name ? value : '');
     setEditingProductModal({
       id: product.id,
       name: name,
@@ -1151,12 +1153,14 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
       title: product.title || `${name} surveillance hardware from Lookman.`,
       category: typeof product.category === 'string' ? product.category : 'HD Analog Cameras',
       categories: product.categories || [],
-      resolution: product.specs?.resolution || '1080P Full HD',
-      sensor: product.specs?.sensor || '1/2.8" Progressive Scan CMOS',
-      nightVision: product.specs?.nightVision || 'Smart IR Night Vision 30m',
-      audio: product.specs?.audio || 'Built-in Mic',
-      power: product.specs?.power || 'PoE / 12V DC',
-      casing: product.specs?.casing || 'IP66 Weatherproof Housing',
+      // kept so that saving does not lose the fields this form has no box for
+      specs: product.specs || {},
+      resolution: product.specs?.resolution || standard('1080P Full HD'),
+      sensor: product.specs?.sensor || standard('1/2.8" Progressive Scan CMOS'),
+      nightVision: product.specs?.nightVision || standard('Smart IR Night Vision 30m'),
+      audio: product.specs?.audio || standard('Built-in Mic'),
+      power: product.specs?.power || standard('PoE / 12V DC'),
+      casing: product.specs?.casing || standard('IP66 Weatherproof Housing'),
       price: product.price || 0,
       image: product.image || '/color_on_bullet_hd.png',
       description: product.description || '',
@@ -1184,6 +1188,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
       datasheetPdf: editingProductModal.datasheetPdf || editingProductModal.driveLink || '',
       datasheetPdfName: editingProductModal.datasheetPdfName || `${code}_datasheet.pdf`,
       specs: {
+        ...editingProductModal.specs,
         resolution: editingProductModal.resolution,
         sensor: editingProductModal.sensor,
         nightVision: editingProductModal.nightVision,

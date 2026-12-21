@@ -226,6 +226,17 @@ function TransparentCameraImage({ src, alt, className = '', ...rest }) {
   );
 }
 
+// One specification line; nothing when the product does not state it
+function SpecRow({ label, value, highlight }) {
+  if (!value) return null;
+  return (
+    <div className="flex items-center justify-between gap-4 py-1 border-b border-slate-100 last:border-0">
+      <span className="text-slate-500 font-medium">{label}</span>
+      <span className={`font-bold text-right ${highlight ? 'text-[#ea0004]' : 'text-[#101f46]'}`}>{value}</span>
+    </div>
+  );
+}
+
 export default function ProductCatalog({ 
   selectedBrand,
   onSelectBrand,
@@ -270,6 +281,9 @@ export default function ProductCatalog({
   
   // Full-Page Product Detail View State
   const [selectedProductDetail, setSelectedProductDetail] = useState(null);
+  // Color On fills gaps with its standard values; another brand's page states only what is stored
+  const ownBrand = brandOf(selectedProductDetail) === DEFAULT_BRAND.name;
+  const spec = (key, standard) => selectedProductDetail.specs?.[key] || (ownBrand ? standard : '');
   const [detailTab, setDetailTab] = useState('intro'); // 'intro' | 'specs' | 'accessories' | 'downloads'
   const [selectedThumbnail, setSelectedThumbnail] = useState(0);
 
@@ -883,7 +897,7 @@ export default function ProductCatalog({
                     <div className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#ea0004]" />
                       <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-[#101f46]">
-                        CAMERA SPECIFICATIONS
+                        {ownBrand ? 'CAMERA SPECIFICATIONS' : 'SPECIFICATIONS'}
                       </h3>
                     </div>
                     <span className="text-[11px] font-bold text-[#ea0004] font-mono tracking-wider">
@@ -899,42 +913,15 @@ export default function ProductCatalog({
                         <span className="text-[10px] text-slate-400 font-normal">Core Imaging</span>
                       </div>
                       <div className="space-y-2 text-xs">
-                        <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                          <span className="text-slate-500 font-medium">Image Sensor</span>
-                          <span className="font-bold text-[#101f46] text-right">{selectedProductDetail.specs?.sensor || '1/2.8" CMOS'}</span>
-                        </div>
-                        <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                          <span className="text-slate-500 font-medium">Resolution / Image Size</span>
-                          <span className="font-bold text-[#101f46] text-right">{selectedProductDetail.specs?.resolution || '2MP (1920 × 1080)'}</span>
-                        </div>
-                        <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                          <span className="text-slate-500 font-medium">Video Output</span>
-                          <span className="font-bold text-[#101f46] text-right">{selectedProductDetail.specs?.videoOutput || 'AHD / TVI / CVI / CVBS'}</span>
-                        </div>
-                        <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                          <span className="text-slate-500 font-medium">Audio</span>
-                          <span className="font-bold text-[#101f46] text-right">{selectedProductDetail.specs?.audio || '1CH built-in MIC'}</span>
-                        </div>
-                        <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                          <span className="text-slate-500 font-medium">Lens & Mount</span>
-                          <span className="font-bold text-[#101f46] text-right">{selectedProductDetail.specs?.lens || '2.8mm (M12 mount)'}</span>
-                        </div>
-                        <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                          <span className="text-slate-500 font-medium">LED Distance</span>
-                          <span className="font-bold text-[#101f46] text-right">{selectedProductDetail.specs?.ledDistance || '10 ~ 20 m Supplemental LED'}</span>
-                        </div>
-                        <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                          <span className="text-slate-500 font-medium">Frame Rate</span>
-                          <span className="font-bold text-[#101f46] text-right">{selectedProductDetail.specs?.frameRate || '30fps(60Hz); 25fps(50Hz)'}</span>
-                        </div>
-                        <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                          <span className="text-slate-500 font-medium">Min. Illumination</span>
-                          <span className="font-bold text-[#101f46] text-right">{selectedProductDetail.specs?.minIllumination || '0 lux (LED ON)'}</span>
-                        </div>
-                        <div className="flex items-center justify-between py-1">
-                          <span className="text-slate-500 font-medium">S / N Ratio</span>
-                          <span className="font-bold text-[#101f46] text-right">{selectedProductDetail.specs?.snRatio || '≥52dB (AGC OFF)'}</span>
-                        </div>
+                        <SpecRow label="Image Sensor" value={spec('sensor', '1/2.8" CMOS')} />
+                        <SpecRow label="Resolution / Image Size" value={spec('resolution', '2MP (1920 × 1080)')} />
+                        <SpecRow label="Video Output" value={spec('videoOutput', 'AHD / TVI / CVI / CVBS')} />
+                        <SpecRow label="Audio" value={spec('audio', '1CH built-in MIC')} />
+                        <SpecRow label="Lens & Mount" value={spec('lens', '2.8mm (M12 mount)')} />
+                        <SpecRow label="LED Distance" value={spec('ledDistance', '10 ~ 20 m Supplemental LED')} />
+                        <SpecRow label="Frame Rate" value={spec('frameRate', '30fps(60Hz); 25fps(50Hz)')} />
+                        <SpecRow label="Min. Illumination" value={spec('minIllumination', '0 lux (LED ON)')} />
+                        <SpecRow label="S / N Ratio" value={spec('snRatio', '≥52dB (AGC OFF)')} />
                       </div>
                     </div>
 
@@ -945,40 +932,20 @@ export default function ProductCatalog({
                         <span className="text-[10px] text-slate-400 font-normal">Hardware & Power</span>
                       </div>
                       <div className="space-y-2 text-xs">
-                        <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                          <span className="text-slate-500 font-medium">Ingress Protection</span>
-                          <span className="font-bold text-[#ea0004] text-right">{selectedProductDetail.specs?.casing || 'IP67 Weatherproof Dust-tight'}</span>
-                        </div>
-                        <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                          <span className="text-slate-500 font-medium">Power Supply</span>
-                          <span className="font-bold text-[#101f46] text-right">{selectedProductDetail.specs?.power || 'DC12V (±15%)'}</span>
-                        </div>
-                        <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                          <span className="text-slate-500 font-medium">Power Consumption</span>
-                          <span className="font-bold text-[#101f46] text-right">{selectedProductDetail.specs?.powerConsumption || 'LED OFF: < 1W; LED ON: < 4W'}</span>
-                        </div>
-                        <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                          <span className="text-slate-500 font-medium">Working Environment</span>
-                          <span className="font-bold text-[#101f46] text-right">{selectedProductDetail.specs?.workingEnvironment || '-30°C ~ 50°C, 10% ~ 90% RH'}</span>
-                        </div>
-                        <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                          <span className="text-slate-500 font-medium">Dimensions (mm)</span>
-                          <span className="font-bold text-[#101f46] text-right">{selectedProductDetail.specs?.dimensions || '162.1 × 74.8 × 73.8 mm'}</span>
-                        </div>
-                        <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                          <span className="text-slate-500 font-medium">Net Weight</span>
-                          <span className="font-bold text-[#101f46] text-right">{selectedProductDetail.specs?.weight || 'Approx. 0.37 KG'}</span>
-                        </div>
-                        <div className="flex items-center justify-between py-1">
-                          <span className="text-slate-500 font-medium">Image System</span>
-                          <span className="font-bold text-[#101f46] text-right">{selectedProductDetail.specs?.imageSystem || 'PAL / NTSC (Auto Shutter)'}</span>
-                        </div>
+                        <SpecRow label={ownBrand ? 'Ingress Protection' : 'Housing'} value={spec('casing', 'IP67 Weatherproof Dust-tight')} highlight />
+                        <SpecRow label="Power Supply" value={spec('power', 'DC12V (±15%)')} />
+                        <SpecRow label="Power Consumption" value={spec('powerConsumption', 'LED OFF: < 1W; LED ON: < 4W')} />
+                        <SpecRow label="Working Environment" value={spec('workingEnvironment', '-30°C ~ 50°C, 10% ~ 90% RH')} />
+                        <SpecRow label="Dimensions (mm)" value={spec('dimensions', '162.1 × 74.8 × 73.8 mm')} />
+                        <SpecRow label="Net Weight" value={spec('weight', 'Approx. 0.37 KG')} />
+                        <SpecRow label="Image System" value={spec('imageSystem', 'PAL / NTSC (Auto Shutter)')} />
                       </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Functions of the Camera Section */}
+                {ownBrand && (
                 <div className="pt-6 border-t border-slate-100 text-left">
                   <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100 flex-wrap gap-2">
                     <div className="flex items-center gap-2">
@@ -1084,6 +1051,7 @@ export default function ProductCatalog({
                     </div>
                   </div>
                 </div>
+                )}
 
                 {/* Technical Datasheet & Documentation Section */}
                 <div className="pt-6 border-t border-slate-100 text-left">
