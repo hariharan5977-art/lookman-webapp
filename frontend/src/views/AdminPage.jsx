@@ -72,6 +72,13 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     const choice = row.pick || (importPlace.category ? importPlace : null);
     return choice ? { ...row, ...choice, categoryPicked: true } : row;
   };
+  // Only the brand's own categories are offered: Color On's are built in, an added brand has what was typed for it
+  const lacksCategories = (name) => name !== DEFAULT_BRAND.name && !categoriesOf(brands, name).length;
+  const shownCategory = (row) => {
+    if (lacksCategories(importBrand)) return 'No category';
+    const list = categoriesOf(brands, importBrand);
+    return list.length ? placeInBrand(list, rowPlace(row)).category : rowPlace(row).category;
+  };
 
   // ── DATASHEET BATCH UPLOAD STATE (REPLACES SINGLE PRODUCT TECHNIQUE) ──
   const [datasheetFile, setDatasheetFile] = useState(null);
@@ -944,7 +951,11 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
       let categories = [p.category];
       let filledIn = p.filledIn || [];
       const list = categoriesOf(brands, importBrand);
-      if (list.length) {
+      if (lacksCategories(importBrand)) {
+        category = 'Uncategorized';
+        categories = [];
+        filledIn = [...filledIn, 'category'];
+      } else if (list.length) {
         const place = placeInBrand(list, p);
         category = place.category;
         categories = [place.category, place.subcategory].filter(Boolean);
@@ -1169,7 +1180,11 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     };
 
     const list = categoriesOf(brands, updated.brand);
-    if (list.length) {
+    if (lacksCategories(updated.brand)) {
+      updated.category = 'Uncategorized';
+      updated.categories = [];
+      delete updated.subcategory;
+    } else if (list.length) {
       const place = placeInBrand(list, updated);
       updated.category = place.category;
       updated.categories = [place.category, place.subcategory].filter(Boolean);
@@ -1236,7 +1251,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
             productCode: extracted?.model || prev.productCode || prev.model,
             name: extracted?.name || extracted?.model || prev.name,
             title: extracted?.title || prev.title,
-            category: categoriesOf(brands, prev.brand).length ? prev.category : (extracted?.category || prev.category),
+            category: prev.brand !== DEFAULT_BRAND.name ? prev.category : (extracted?.category || prev.category),
             image: cleanPdfImage || prev.image,
             resolution: extracted?.resolution || prev.resolution,
             sensor: extracted?.sensor || prev.sensor,
@@ -1642,7 +1657,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                 <select
                   aria-label="Filter by brand"
                   value={productBrandFilter}
-                  onChange={(e) => setProductBrandFilter(e.target.value)}
+                  onChange={(e) => { setProductBrandFilter(e.target.value); setProductCategoryFilter('all'); }}
                   className="py-2 px-3 bg-slate-50 border border-gray-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-[#ea0004] cursor-pointer"
                 >
                   <option value="all">All Brands</option>
@@ -1655,12 +1670,8 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                   className="py-2 px-3 bg-slate-50 border border-gray-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-[#ea0004] cursor-pointer"
                 >
                   <option value="all">All Categories</option>
-                  <option value="HD Camera">HD Camera</option>
-                  <option value="IP Camera">IP Camera</option>
-                  <option value="PTZ">PTZ</option>
-                  <option value="NVR">NVR</option>
-                  <option value="XVR">XVR</option>
-                  {[...new Set(brands.flatMap(b => (b.categories || []).map(c => c.name)))].map(name => <option key={name} value={name}>{name}</option>)}
+                  {(productBrandFilter === 'all' || productBrandFilter === DEFAULT_BRAND.name) && ['HD Camera', 'IP Camera', 'PTZ', 'NVR', 'XVR'].map(name => <option key={name} value={name}>{name}</option>)}
+                  {[...new Set(brands.filter(b => productBrandFilter === 'all' || b.name === productBrandFilter).flatMap(b => (b.categories || []).map(c => c.name)))].map(name => <option key={name} value={name}>{name}</option>)}
                 </select>
 
                 <button 
@@ -1813,17 +1824,21 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
             />
             <div className="bg-white p-4 rounded-2xl border border-gray-200 text-xs flex flex-wrap items-start gap-3">
               <span className="font-bold text-slate-700 py-2">Upload into category</span>
-              <div className="min-w-48">
-                <BrandCategorySelect
-                  list={categoriesOf(brands, importBrand).length ? categoriesOf(brands, importBrand) : BUILT_IN_LIST}
-                  auto="Automatic (from the file)"
-                  value={importPlace}
-                  onChange={(place) => {
-                    setImportPlace(place);
-                    setParsedProducts(prev => prev.map(({ pick, ...row }) => row));
-                  }}
-                />
-              </div>
+              {lacksCategories(importBrand) ? (
+                <p className="py-2 text-slate-500">{importBrand} has no categories yet. Add them with “Edit {importBrand}” above.</p>
+              ) : (
+                <div className="min-w-48">
+                  <BrandCategorySelect
+                    list={categoriesOf(brands, importBrand).length ? categoriesOf(brands, importBrand) : BUILT_IN_LIST}
+                    auto="Automatic (from the file)"
+                    value={importPlace}
+                    onChange={(place) => {
+                      setImportPlace(place);
+                      setParsedProducts(prev => prev.map(({ pick, ...row }) => row));
+                    }}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Optional Paste Text Box */}
@@ -2003,7 +2018,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                       <span>{parsedProducts.length} Products Detected</span>
                     </span>
                     <span className="text-xs font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-3 py-1 rounded-full">
-                      {new Set(parsedProducts.map(p => rowPlace(p).category)).size} Unique Categories
+                      {new Set(parsedProducts.map(shownCategory)).size} Unique Categories
                     </span>
                   </div>
 
@@ -2204,7 +2219,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                                       </div>
                                     ) : (
                                       <span className="text-[10px] font-bold text-[#ea0004] bg-red-50 border border-red-200 px-2 py-0.5 rounded">
-                                        {rowPlace(p).category}
+                                        {shownCategory(p)}
                                       </span>
                                     )}
                                   </td>
@@ -2286,9 +2301,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                           </div>
 
                           <span className="text-[10px] font-bold text-[#ea0004] bg-red-50 border border-red-200 px-2.5 py-0.5 rounded-full inline-block mb-1.5">
-                            {categoriesOf(brands, importBrand).length
-                              ? placeInBrand(categoriesOf(brands, importBrand), rowPlace(parsedProducts[previewRowIndex])).category
-                              : rowPlace(parsedProducts[previewRowIndex]).category}
+                            {shownCategory(parsedProducts[previewRowIndex])}
                           </span>
 
                           <h3 className="font-heading text-sm font-bold text-[#162653] tracking-tight mb-1 truncate" title={resolveProductName(parsedProducts[previewRowIndex])}>
@@ -2521,7 +2534,12 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
               <BrandPicker
                 brands={brands}
                 value={editingProductModal.brand}
-                onChange={(brand) => setEditingProductModal(prev => ({ ...prev, brand }))}
+                onChange={(brand) => setEditingProductModal(prev => {
+                  if (brand === prev.brand) return prev;
+                  // A category belongs to its brand, so it does not travel to another one
+                  const category = brand === DEFAULT_BRAND.name && !BUILT_IN_CATEGORIES.includes(prev.category) ? 'HD Analog Cameras' : prev.category;
+                  return { ...prev, brand, category, categories: [category], subcategory: undefined };
+                })}
               />
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -2549,7 +2567,9 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Category *</label>
-                  {categoriesOf(brands, editingProductModal.brand).length ? (
+                  {lacksCategories(editingProductModal.brand) ? (
+                    <p className="p-2.5 text-slate-500">{editingProductModal.brand} has no categories yet.</p>
+                  ) : categoriesOf(brands, editingProductModal.brand).length ? (
                     <BrandCategorySelect
                       list={categoriesOf(brands, editingProductModal.brand)}
                       value={placeInBrand(categoriesOf(brands, editingProductModal.brand), editingProductModal)}

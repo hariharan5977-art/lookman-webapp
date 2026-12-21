@@ -88,23 +88,31 @@ exports.createBrand = async (req, res) => {
   res.status(201).json({ success: true, brand });
 };
 
-exports.updateCategories = async (req, res) => {
-  const { categories, error } = cleanCategories(req.body.categories);
+// The name stays: products belong to a brand by its name
+exports.updateBrand = async (req, res) => {
+  const existing = (await listBrands()).find(b => b.id === req.params.id);
+  if (!existing) return res.status(404).json({ success: false, message: 'Brand not found.' });
+  // A field that was not sent keeps its stored value
+  const changes = {
+    description: String(req.body.description ?? existing.description).trim(),
+    logo: String(req.body.logo ?? existing.logo ?? '')
+  };
+  const { categories, error: categoryError } = cleanCategories(req.body.categories ?? existing.categories);
+  const error = validateBrand({ name: existing.name, ...changes }, []) || categoryError;
   if (error) return res.status(400).json({ success: false, message: error });
-  const brand = (await listBrands()).find(b => b.id === req.params.id);
-  if (!brand) return res.status(404).json({ success: false, message: 'Brand not found.' });
+  changes.categories = categories;
 
   if (isMongoConnected()) {
     try {
-      await Brand.updateOne({ id: brand.id }, { $set: { categories } });
+      await Brand.updateOne({ id: existing.id }, { $set: changes });
     } catch (err) {
       console.error('MongoDB brand update failed:', err.message);
-      return res.status(500).json({ success: false, message: 'Could not save the categories to the database.' });
+      return res.status(500).json({ success: false, message: 'Could not save the brand to the database.' });
     }
   }
 
   const db = readDb();
-  db.brands = (db.brands || []).map(b => (b.id === brand.id ? { ...b, categories } : b));
+  db.brands = (db.brands || []).map(b => (b.id === existing.id ? { ...b, ...changes } : b));
   fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
-  res.json({ success: true, brand: { ...brand, categories } });
+  res.json({ success: true, brand: { ...existing, ...changes } });
 };

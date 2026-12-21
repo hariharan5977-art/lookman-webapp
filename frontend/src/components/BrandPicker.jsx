@@ -4,14 +4,14 @@ import { DEFAULT_BRAND } from '../controllers/brands';
 import { CategoryEditor, toRows, fromRows } from './BrandCategories';
 
 const EMPTY = { name: '', description: '', logo: '', rows: [] };
+const toDraft = (brand) => ({ id: brand.id, name: brand.name, description: brand.description, logo: brand.logo || '', rows: toRows(brand.categories) });
 const INPUT = 'w-full bg-slate-50 border border-gray-200 focus:border-[#ea0004] text-[#12182b] p-2.5 rounded-xl outline-none';
 
-// Brand dropdown with an inline "add new brand" form. Not a <form>: it also sits inside the edit-product form.
+// Brand dropdown with an inline form to add or edit a brand. Not a <form>: it also sits inside the edit-product form.
 export default function BrandPicker({ brands, value, onChange }) {
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [editRows, setEditRows] = useState(null);
   const selected = brands.find(b => b.name === value && b.id !== DEFAULT_BRAND.id);
 
   const pickLogo = (file) => {
@@ -48,16 +48,17 @@ export default function BrandPicker({ brands, value, onChange }) {
     }
   };
 
+  const editing = Boolean(draft?.id);
+
   const save = async () => {
-    const { rows, ...brand } = draft;
-    const result = await send('/brands', 'POST', { ...brand, categories: fromRows(rows) });
+    const { rows, id, name, ...fields } = draft;
+    const body = { ...fields, categories: fromRows(rows) };
+    const result = id
+      ? await send(`/brands/${encodeURIComponent(id)}`, 'PUT', body)
+      : await send('/brands', 'POST', { name, ...body });
     if (!result) return;
     onChange(result.brand.name);
     setDraft(null);
-  };
-
-  const saveCategories = async () => {
-    if (await send(`/brands/${encodeURIComponent(selected.id)}/categories`, 'PUT', { categories: fromRows(editRows) })) setEditRows(null);
   };
 
   return (
@@ -67,7 +68,7 @@ export default function BrandPicker({ brands, value, onChange }) {
         <select
           id="brand-picker"
           value={value}
-          onChange={(e) => { setEditRows(null); onChange(e.target.value); }}
+          onChange={(e) => { setDraft(null); onChange(e.target.value); }}
           className="bg-slate-50 border border-gray-200 focus:border-[#ea0004] text-[#12182b] py-2 px-3 rounded-xl outline-none cursor-pointer min-w-48"
         >
           {brands.map(b => <option key={b.id} value={b.name}>{b.name}</option>)}
@@ -75,43 +76,30 @@ export default function BrandPicker({ brands, value, onChange }) {
         </select>
         <button
           type="button"
-          onClick={() => { setDraft(draft ? null : EMPTY); setEditRows(null); setError(''); }}
+          onClick={() => { setDraft(draft && !editing ? null : EMPTY); setError(''); }}
           className="font-bold text-[#ea0004] hover:underline cursor-pointer"
         >
-          {draft ? 'Cancel new brand' : '+ Add new brand'}
+          {draft && !editing ? 'Cancel new brand' : '+ Add new brand'}
         </button>
-        {selected && !draft && (
+        {selected && (
           <button
             type="button"
-            onClick={() => { setEditRows(editRows ? null : toRows(selected.categories)); setError(''); }}
+            onClick={() => { setDraft(editing ? null : toDraft(selected)); setError(''); }}
             className="font-bold text-[#101f46] hover:underline cursor-pointer"
           >
-            {editRows ? 'Cancel categories' : `Categories of ${selected.name} (${selected.categories?.length || 0})`}
+            {editing ? 'Cancel editing' : `Edit ${selected.name}: description, logo, categories (${selected.categories?.length || 0})`}
           </button>
         )}
       </div>
 
-      {selected && editRows && (
-        <div className="space-y-3 border-t border-slate-100 pt-3">
-          <CategoryEditor rows={editRows} onChange={setEditRows} />
-          <button
-            type="button"
-            onClick={saveCategories}
-            disabled={saving}
-            className="px-4 py-2 rounded-xl text-white font-bold disabled:opacity-50 cursor-pointer"
-            style={{ background: 'linear-gradient(90deg, #ea0004 0%, #6a0006 100%)' }}
-          >
-            {saving ? 'Saving...' : 'Save Categories'}
-          </button>
-        </div>
-      )}
-
       {draft && (
         <div className="space-y-3 border-t border-slate-100 pt-3">
-          <label className="block font-bold text-slate-700">
-            Brand Name *
-            <input type="text" maxLength={40} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={`${INPUT} mt-1 font-normal`} />
-          </label>
+          {!editing && (
+            <label className="block font-bold text-slate-700">
+              Brand Name *
+              <input type="text" maxLength={40} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={`${INPUT} mt-1 font-normal`} />
+            </label>
+          )}
           <label className="block font-bold text-slate-700">
             Description *
             <textarea rows={4} maxLength={2000} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} className={`${INPUT} mt-1 font-normal`} />
@@ -120,7 +108,12 @@ export default function BrandPicker({ brands, value, onChange }) {
             Logo (optional)
             <input type="file" accept="image/*" onChange={(e) => pickLogo(e.target.files[0])} className="block mt-1 font-normal" />
           </label>
-          {draft.logo && <img src={draft.logo} alt="Logo preview" className="h-10 w-auto object-contain" />}
+          {draft.logo && (
+            <div className="flex items-center gap-3">
+              <img src={draft.logo} alt="Logo preview" className="h-10 w-auto object-contain" />
+              <button type="button" onClick={() => setDraft({ ...draft, logo: '' })} className="font-bold text-[#ea0004] hover:underline cursor-pointer">Remove logo</button>
+            </div>
+          )}
           <CategoryEditor rows={draft.rows} onChange={(rows) => setDraft({ ...draft, rows })} />
           <button
             type="button"
@@ -129,7 +122,7 @@ export default function BrandPicker({ brands, value, onChange }) {
             className="px-4 py-2 rounded-xl text-white font-bold disabled:opacity-50 cursor-pointer"
             style={{ background: 'linear-gradient(90deg, #ea0004 0%, #6a0006 100%)' }}
           >
-            {saving ? 'Saving...' : 'Save Brand'}
+            {saving ? 'Saving...' : editing ? 'Save Changes' : 'Save Brand'}
           </button>
         </div>
       )}

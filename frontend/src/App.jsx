@@ -600,7 +600,6 @@ export default function App() {
 
           {/* 100% Full Width Transparent Header Layer with Adaptive Opposite Text Contrast */}
           <Header
-            products={products}
             activeCategory={
               viewMode === 'catalog'
                 ? 'products'
@@ -669,7 +668,6 @@ export default function App() {
         /* CALCULATOR & ADMIN PAGES HEADER */
         <div className="relative bg-[#f8f9fc] border-b border-[#eaecf0] z-40">
           <Header
-            products={products}
             activeCategory={viewMode === 'admin' ? 'admin' : 'calculator'}
             onSelectCategory={handleCategorySelect}
             onSelectSolution={handleSolutionSelect}

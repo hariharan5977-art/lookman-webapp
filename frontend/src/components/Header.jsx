@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, Search, Menu, X, UserCheck, ChevronDown, ChevronRight } from './Icons';
-import { useBrands, brandOf, DEFAULT_BRAND } from '../controllers/brands';
+import { useBrands, DEFAULT_BRAND } from '../controllers/brands';
 
 // ─── BRAND-CATEGORIZED LOOKMAN PRODUCTS TAXONOMY ───
 const BRAND_MEGA_CATALOG = {
@@ -120,8 +120,7 @@ export default function Header({
   onOpenLogoReveal,
   onSearchClick,
   user,
-  isDarkSlide = true,
-  products = []
+  isDarkSlide = true
 }) {
   const brands = useBrands();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -502,7 +501,7 @@ export default function Header({
                     {addedBrand.name}
                   </h3>
                   <p className="text-xs text-slate-600 leading-relaxed line-clamp-4 max-w-2xl whitespace-pre-line">{addedBrand.description}</p>
-                  {addedBrand.categories?.length ? (
+                  {addedBrand.categories?.length > 0 && (
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-6 items-start">
                       {addedBrand.categories.map(category => (
                         <div key={category.name} className="space-y-2">
@@ -526,18 +525,6 @@ export default function Header({
                             ))}
                           </ul>
                         </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {[...new Set(products.filter(p => brandOf(p) === addedBrand.name).map(p => p.category).filter(Boolean))].map(category => (
-                        <button
-                          key={category}
-                          onClick={() => handleBrandSelect(addedBrand.name, category)}
-                          className="text-[13px] font-heading font-bold px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:text-[#e73455] cursor-pointer"
-                        >
-                          {category}
-                        </button>
                       ))}
                     </div>
                   )}

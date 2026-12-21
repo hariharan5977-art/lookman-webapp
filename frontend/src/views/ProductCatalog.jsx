@@ -239,17 +239,18 @@ export default function ProductCatalog({
 }) {
   const brands = useBrands();
 
-  // A brand with its own categories replaces the built-in sidebar while it is selected
+  // An added brand shows only its own categories; the built-in sidebar belongs to Color On
+  const isAddedBrand = Boolean(selectedBrand) && selectedBrand !== DEFAULT_BRAND.name;
   const brandCategories = brands.find(b => b.name === selectedBrand)?.categories;
-  const taxonomy = useMemo(() => (brandCategories?.length ? [
+  const taxonomy = useMemo(() => (isAddedBrand ? [
     LOOKMAN_TAXONOMY[0],
-    ...brandCategories.map(c => ({
+    ...(brandCategories || []).map(c => ({
       id: c.name,
       name: c.name,
       pillFilters: ['All'],
       subcategories: c.subcategories.map(s => ({ id: s, name: `- ${s}`, filterKey: s }))
     }))
-  ] : LOOKMAN_TAXONOMY), [brandCategories]);
+  ] : LOOKMAN_TAXONOMY), [isAddedBrand, brandCategories]);
 
   // Active State Management - Defaults to "All" or selectedCategory prop
   const [activeCategoryName, setActiveCategoryName] = useState(() => {
@@ -797,11 +798,13 @@ export default function ProductCatalog({
                   </div>
 
                   {/* Category Badge */}
-                  <div className="flex items-center justify-center gap-2 mb-3 flex-wrap">
-                    <span className="px-3.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[#101f46] text-[11px] font-bold uppercase tracking-wider">
-                      {selectedProductDetail.category || 'HD Analog Cameras'}
-                    </span>
-                  </div>
+                  {selectedProductDetail.category !== 'Uncategorized' && (
+                    <div className="flex items-center justify-center gap-2 mb-3 flex-wrap">
+                      <span className="px-3.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[#101f46] text-[11px] font-bold uppercase tracking-wider">
+                        {selectedProductDetail.category || 'HD Analog Cameras'}
+                      </span>
+                    </div>
+                  )}
 
                   {/* Camera Name */}
                   <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-[#101f46] tracking-tight mb-2 text-center max-w-3xl">

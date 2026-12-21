@@ -28,7 +28,7 @@ test('cleanCategories', () => {
 test('changing a brand needs an admin token', async (t) => {
   const server = app.listen(0);
   t.after(() => server.close());
-  const res = await fetch(`http://127.0.0.1:${server.address().port}/api/brands/x/categories`, { method: 'PUT' });
+  const res = await fetch(`http://127.0.0.1:${server.address().port}/api/brands/x`, { method: 'PUT' });
   assert.strictEqual(res.status, 401);
 });
 
