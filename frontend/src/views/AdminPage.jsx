@@ -638,7 +638,22 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
         directDownloadLink = getGoogleDriveDirectDownloadUrl(driveLink);
       }
 
-      let category = map.category || map.productcategory || map.type || map.cctvtype || map.group || '';
+      // What the row really holds; anything missing is filled in below and must not overwrite on update
+      const given = {
+        name: rawProductName || (isDescriptiveText(rawModel) ? rawModel : ''),
+        category: map.category || map.productcategory || map.type || map.cctvtype || map.group,
+        resolution: map.resolution || map.megapixel || map.mp || map.res || map.videoresolution,
+        sensor: map.sensor || map.imagesensor || map.optics,
+        nightVision: map.nightvision || map.ir || map.irrange || map.irdistance,
+        audio: map.audio || map.mic || map.microphone || map.twowayaudio,
+        power: map.power || map.poe || map.powersupply || map.voltage,
+        casing: map.casing || map.housing || map.ingress || map.iprating || map.weatherproof,
+        description: map.description || map.features || map.keyfeatures || map.details || map.overview
+      };
+      const filledIn = Object.keys(given).filter(key => !given[key]);
+      if (codeGuessed) filledIn.push('productCode');
+
+      let category = given.category || '';
       if (!category) {
         const u = `${model} ${name}`.toUpperCase();
         if (u.includes('VPS') || u.includes('PTZ')) category = 'PTZ Cameras';
@@ -649,13 +664,13 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
         else category = 'HD IP Camera';
       }
 
-      const resolution = map.resolution || map.megapixel || map.mp || map.res || map.videoresolution || '1080P Full HD';
-      const sensor = map.sensor || map.imagesensor || map.optics || '1/2.8" Progressive Scan CMOS';
-      const nightVision = map.nightvision || map.ir || map.irrange || map.irdistance || 'Smart IR Night Vision 30m';
-      const audio = map.audio || map.mic || map.microphone || map.twowayaudio || 'Built-in Mic & Audio Output';
-      const power = map.power || map.poe || map.powersupply || map.voltage || 'PoE / 12V DC';
-      const casing = map.casing || map.housing || map.ingress || map.iprating || map.weatherproof || 'IP66 Weatherproof Housing';
-      const description = map.description || map.features || map.keyfeatures || map.details || map.overview || `${name} (${model}) high performance ${category} security camera with ${resolution} resolution.`;
+      const resolution = given.resolution || '1080P Full HD';
+      const sensor = given.sensor || '1/2.8" Progressive Scan CMOS';
+      const nightVision = given.nightVision || 'Smart IR Night Vision 30m';
+      const audio = given.audio || 'Built-in Mic & Audio Output';
+      const power = given.power || 'PoE / 12V DC';
+      const casing = given.casing || 'IP66 Weatherproof Housing';
+      const description = given.description || `${name} (${model}) high performance ${category} security camera with ${resolution} resolution.`;
 
       // 6. Check all possible image column variations in the row
       const rawImage = (
@@ -746,7 +761,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
         brand: importBrand,
         model,
         productCode: model,
-        codeGuessed,
+        filledIn,
         name,
         category,
         resolution,
@@ -917,7 +932,12 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
         name: name,
         model: code,
         productCode: code,
-        codeGuessed: Boolean(p.codeGuessed),
+        filledIn: [
+          ...(p.filledIn || []),
+          ...(p.title ? [] : ['title']),
+          // a page snapshot never replaces a stored photo; a picture picked in the preview does
+          ...(p.image && p.image === p.renderedImage ? ['image'] : [])
+        ],
         title: p.title || `${name} surveillance hardware from Lookman.`,
         brand: importBrand,
         slug: code.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
@@ -1009,7 +1029,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     ]);
 
     const updatedCount = Object.keys(matches).length;
-    const guessedCount = formattedProducts.filter(p => p.codeGuessed).length;
+    const guessedCount = formattedProducts.filter(p => p.filledIn.includes('productCode')).length;
     setAddSuccessMsg(importMode === 'update'
       ? `Updated ${updatedCount} and added ${formattedProducts.length - updatedCount} products.${guessedCount ? ` ${guessedCount} had no product code in the file, so they were added as new.` : ''}`
       : `🎉 Successfully imported and published ${formattedProducts.length} products from datasheet to live website!`);

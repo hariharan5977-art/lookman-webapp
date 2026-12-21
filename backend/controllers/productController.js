@@ -335,7 +335,7 @@ exports.bulkImportProducts = async (req, res) => {
     let existing = readDb().products || [];
     if (isMongoConnected()) {
       try {
-        existing = [...await Product.find({}, 'id brand model productCode').lean(), ...existing];
+        existing = await Product.find({}, 'id brand model productCode specs').lean();
       } catch (err) {
         // Carrying on would add duplicates instead of updating
         return res.status(500).json({ success: false, message: 'Could not read the current products. Nothing was imported.' });
@@ -351,7 +351,8 @@ exports.bulkImportProducts = async (req, res) => {
         await Product.deleteMany({ brand: { $in: importedBrands } });
       }
       for (const p of normalizedList) {
-        await Product.findOneAndUpdate({ id: p.id }, p, { upsert: true });
+        // an updated row is partial, so it must never create a record
+        await Product.findOneAndUpdate({ id: p.id }, p, { upsert: !updatedIds.has(p.id) });
       }
       const idsToClear = normalizedList.map(p => p.id.toLowerCase());
       await DeletedItem.deleteMany({ type: 'product', identifier: { $in: idsToClear } });

@@ -360,7 +360,7 @@ async function extractIsolatedProductImage(page) {
         candidateCanvases.sort((a, b) => (b.width * b.height) - (a.width * a.height));
         for (const candidate of candidateCanvases) {
           const isolated = removeImageBackgroundAndCrop(candidate, 38);
-          if (isolated) return isolated;
+          if (isolated) return { image: isolated };
         }
       }
     }
@@ -388,10 +388,10 @@ async function extractIsolatedProductImage(page) {
     const showcaseCtx = showcaseCanvas.getContext('2d');
     showcaseCtx.drawImage(pageCanvas, 0, showcaseY, showcaseW, showcaseH, 0, 0, showcaseW, showcaseH);
 
-    return removeImageBackgroundAndCrop(showcaseCanvas, 38);
+    return { image: removeImageBackgroundAndCrop(showcaseCanvas, 38), rendered: true };
   } catch (err) {
     console.warn('Product image extraction notice:', err);
-    return null;
+    return {};
   }
 }
 
@@ -438,12 +438,17 @@ function extractSpecsFromLines(lines, fallbackModel = '') {
   const fullText = lines.join('\n');
   const lowerFull = fullText.toLowerCase();
 
+  // Fields the PDF did not state, so an update must leave the stored ones alone
+  const filledIn = [];
+  const filler = (key, value) => { filledIn.push(key); return value; };
+
   // 1. Resolution
   const resolution = findField(
     lines,
     fullText,
     ['Max\\.?\\s*Resolution', 'Video\\s*Resolution', 'Resolution', 'Effective\\s*Pixels', 'Image\\s*Resolution'],
-    /(\d+\s*(?:MP|Megapixel)|4K\s*(?:Ultra\s*HD)?|1080P\s*(?:Full\s*HD)?|720P|2K|3MP|4MP|5MP|6MP|8MP)/i,
+    /(\d+\s*(?:MP|Megapixel)|4K\s*(?:Ultra\s*HD)?|1080P\s*(?:Full\s*HD)?|720P|2K|3MP|4MP|5MP|6MP|8MP)/i
+  ) || filler('resolution',
     lowerFull.includes('4k') ? '4K Ultra HD (8MP)' :
     lowerFull.includes('5mp') ? '5MP Super HD' :
     lowerFull.includes('4mp') ? '4MP Super HD' :
@@ -455,7 +460,8 @@ function extractSpecsFromLines(lines, fallbackModel = '') {
     lines,
     fullText,
     ['Image\\s*Sensor', 'Sensor\\s*Type', 'Sensor', 'Pickup\\s*Device', 'Optics'],
-    /(1\/\d(?:\.\d+)?["”]?\s*(?:Progressive\s*Scan\s*)?(?:CMOS|CCD|STARVIS|Sony[^\n\r,]*))/i,
+    /(1\/\d(?:\.\d+)?["”]?\s*(?:Progressive\s*Scan\s*)?(?:CMOS|CCD|STARVIS|Sony[^\n\r,]*))/i
+  ) || filler('sensor',
     lowerFull.includes('starvis') ? '1/2.8" STARVIS Low Light CMOS' : '1/2.8" Progressive Scan CMOS'
   );
 
@@ -464,7 +470,8 @@ function extractSpecsFromLines(lines, fallbackModel = '') {
     lines,
     fullText,
     ['IR\\s*Distance', 'Night\\s*Vision', 'Illuminat(?:or|ion)', 'IR\\s*Range', 'Smart\\s*IR', 'White\\s*Light\\s*Distance'],
-    /(Smart\s*IR\s*(?:up\s*to\s*)?\d+\s*m|Laser\s*IR\s*\d+\s*m|Color\s*Night\s*Vision[^\n\r,]*|IR\s*(?:up\s*to\s*)?\d+\s*m)/i,
+    /(Smart\s*IR\s*(?:up\s*to\s*)?\d+\s*m|Laser\s*IR\s*\d+\s*m|Color\s*Night\s*Vision[^\n\r,]*|IR\s*(?:up\s*to\s*)?\d+\s*m)/i
+  ) || filler('nightVision',
     lowerFull.includes('color night vision') || lowerFull.includes('full-color') ? 'Full Color Night Vision 24/7' : 'Smart IR Night Vision 30m'
   );
 
@@ -473,7 +480,8 @@ function extractSpecsFromLines(lines, fallbackModel = '') {
     lines,
     fullText,
     ['Audio(?:\s*In\/?Out|\s*Interface|\s*Compression)?', 'Microphone', 'Two-way\s*Audio', 'Audio\\s*Input', 'Built-in\\s*Mic', 'Mic'],
-    /(Two-way\s*Audio|Built-in\s*Mic(?:rophone)?|Audio\s*Input|1\s*Audio\s*In)/i,
+    /(Two-way\s*Audio|Built-in\s*Mic(?:rophone)?|Audio\s*Input|1\s*Audio\s*In)/i
+  ) || filler('audio',
     lowerFull.includes('two-way') ? 'Two-Way Audio with Built-in Mic & Speaker' : 'Built-in Mic & Audio Output'
   );
 
@@ -482,7 +490,8 @@ function extractSpecsFromLines(lines, fallbackModel = '') {
     lines,
     fullText,
     ['Power\\s*Supply', 'Operating\\s*Power', 'Power\\s*Consumption', 'Power', 'Voltage', 'PoE'],
-    /(PoE\+?|12V\s*DC|24V\s*AC|Power\s*over\s*Ethernet)/i,
+    /(PoE\+?|12V\s*DC|24V\s*AC|Power\s*over\s*Ethernet)/i
+  ) || filler('power',
     'PoE (Power over Ethernet) / 12V DC'
   );
 
@@ -491,7 +500,8 @@ function extractSpecsFromLines(lines, fallbackModel = '') {
     lines,
     fullText,
     ['Ingress\\s*Protection', 'Protection(?:\s*Level)?', 'IP\\s*Rating', 'Housing', 'Casing', 'Enclosure', 'Material'],
-    /(IP6[5-8](?:\s*Weatherproof)?|IK10(?:\s*Vandal-proof)?|Weatherproof\s*Metal\s*Housing)/i,
+    /(IP6[5-8](?:\s*Weatherproof)?|IK10(?:\s*Vandal-proof)?|Weatherproof\s*Metal\s*Housing)/i
+  ) || filler('casing',
     'IP66 Weatherproof Aluminum Housing'
   );
 
@@ -513,6 +523,7 @@ function extractSpecsFromLines(lines, fallbackModel = '') {
     if (featureLines.length > 0) {
       description = featureLines.slice(0, 3).map(l => l.replace(/^[•\-\*]\s*/, '')).join('. ') + '.';
     } else {
+      filledIn.push('description'); // a stray line or template, not a stated description
       const summaryLine = lines.find(l => l.length > 35 && !l.includes(':'));
       if (summaryLine) {
         description = cleanText(summaryLine);
@@ -529,7 +540,8 @@ function extractSpecsFromLines(lines, fallbackModel = '') {
     audio,
     power,
     casing,
-    description
+    description,
+    filledIn
   };
 }
 
@@ -587,13 +599,14 @@ export async function parsePdfDatasheet(file, brand) {
     const lines = sortedY.map(y => cleanText(lineMap.get(y).join(' '))).filter(Boolean);
 
     // Isolate product image alone without any background
-    const pageImage = await extractIsolatedProductImage(page);
+    const { image: pageImage, rendered } = await extractIsolatedProductImage(page);
 
     pagesData.push({
       pageNum,
       lines,
       fullText: lines.join('\n'),
-      pageImage
+      pageImage,
+      rendered
     });
   }
 
@@ -681,7 +694,7 @@ export async function parsePdfDatasheet(file, brand) {
       }
     }
 
-    return `${model} - ${resolution} ${category} Surveillance Hardware`;
+    return '';
   };
 
   const pageModels = pagesData.map(p => findLabeledModel(p.lines));
@@ -705,8 +718,10 @@ export async function parsePdfDatasheet(file, brand) {
       const fullText = lines.join('\n');
       const category = detectCategory(fullText, model);
       const specs = extractSpecsFromLines(lines, model);
-      const oneLineTitle = findOneLineTitle(lines, model, category, specs.resolution);
-      const pageImage = pages.find(page => page.pageImage)?.pageImage || '';
+      const headline = findOneLineTitle(lines, model, category, specs.resolution);
+      const oneLineTitle = headline || `${model} - ${specs.resolution} ${category} Surveillance Hardware`;
+      const imagePage = pages.find(page => page.pageImage);
+      const pageImage = imagePage?.pageImage || '';
       const imageToUse = pageImage || autoDetectProductImage(model, category);
       const code = resolveProductCode({ brand, model, title: oneLineTitle, description: specs.description, category });
       const resolvedName = resolveProductName({ model, title: oneLineTitle });
@@ -715,11 +730,12 @@ export async function parsePdfDatasheet(file, brand) {
         id: `pdf_${Date.now()}_${idx}`,
         model: code,
         productCode: code,
-        codeGuessed: code !== model,
+        filledIn: ['category', ...specs.filledIn, ...(headline ? [] : ['name', 'title']), ...(code === model ? [] : ['productCode'])],
         name: resolvedName,
         title: oneLineTitle, // The one line of the image / product
         category,
         image: imageToUse, // Product image alone without background (transparent PNG)
+        renderedImage: imagePage?.rendered ? pageImage : undefined, // a page snapshot, not an embedded photo
         resolution: specs.resolution,
         sensor: specs.sensor,
         nightVision: specs.nightVision,
@@ -743,7 +759,8 @@ export async function parsePdfDatasheet(file, brand) {
     const model = findExplicitModel(combinedLines, fileNameBase);
     const category = detectCategory(combinedText, model);
     const specs = extractSpecsFromLines(combinedLines, model);
-    const oneLineTitle = findOneLineTitle(combinedLines, model, category, specs.resolution);
+    const headline = findOneLineTitle(combinedLines, model, category, specs.resolution);
+    const oneLineTitle = headline || `${model} - ${specs.resolution} ${category} Surveillance Hardware`;
     const primaryImage = pagesData[0]?.pageImage || '';
     const imageToUse = primaryImage || autoDetectProductImage(model, category);
     const code = resolveProductCode({ brand, model: model || fileNameBase, title: oneLineTitle, description: specs.description, category });
@@ -753,11 +770,12 @@ export async function parsePdfDatasheet(file, brand) {
       id: `pdf_${Date.now()}_0`,
       model: code,
       productCode: code,
-      codeGuessed: code !== (model || fileNameBase),
+      filledIn: ['category', ...specs.filledIn, ...(headline ? [] : ['name', 'title']), ...(code === (model || fileNameBase) ? [] : ['productCode'])],
       name: resolvedName,
       title: oneLineTitle, // The one line of the image / product
       category,
       image: imageToUse, // Product image alone without background (transparent PNG)
+      renderedImage: pagesData[0]?.rendered ? primaryImage : undefined, // a page snapshot, not an embedded photo
       resolution: specs.resolution,
       sensor: specs.sensor,
       nightVision: specs.nightVision,
