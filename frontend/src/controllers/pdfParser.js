@@ -358,6 +358,47 @@ async function renderAsShown(page, rect, photo) {
   return canvas;
 }
 
+// Some datasheets are pictures of text with nothing to select, so their pages have to be read by eye (OCR).
+// The library and its language data are fetched only when such a file is uploaded.
+async function createTextReader() {
+  try {
+    const { createWorker } = await import('tesseract.js');
+    return await createWorker('eng');
+  } catch (err) {
+    throw new Error(`This PDF is a picture, and the text reader could not be loaded. Check the internet connection and try again. (${err?.message || err})`);
+  }
+}
+
+async function readPageLines(reader, page) {
+  const viewport = page.getViewport({ scale: 3 });
+  const canvas = document.createElement('canvas');
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+  const ctx = canvas.getContext('2d');
+  await page.render({ canvasContext: ctx, viewport }).promise;
+  // Product photos beside the text read as stray letters, so blank them. A picture covering most
+  // of the page is a scan of the whole sheet and stays.
+  const operatorList = await page.getOperatorList();
+  ctx.fillStyle = '#fff';
+  operatorList.fnArray.forEach((fn, i) => {
+    if (fn !== pdfjsLib.OPS.paintImageXObject) return;
+    const rect = imageRect(operatorList, operatorList.argsArray[i][0]);
+    if (!rect) return;
+    const [x0, y0] = viewport.convertToViewportPoint(rect[0], rect[1]);
+    const [x1, y1] = viewport.convertToViewportPoint(rect[2], rect[3]);
+    const width = Math.abs(x1 - x0), height = Math.abs(y1 - y0);
+    if (width * height < canvas.width * canvas.height * 0.5) ctx.fillRect(Math.min(x0, x1), Math.min(y0, y1), width, height);
+  });
+  const { data } = await reader.recognize(canvas);
+  return data.text
+    // a bold "4MP" is often read as "AMP"
+    .replace(/\bAMP(?=\s*(\(\d{4}|resolution))/gi, '4MP')
+    .split('\n')
+    // table borders come through as "|" and bullet dots as stray symbols
+    .map(line => cleanText(line.replace(/[|\[\]]/g, ' ')).replace(/^[•·*»«+¢°e]\s+(?=[A-Z0-9])/, '• '))
+    .filter(Boolean);
+}
+
 /**
  * Extract isolated product camera image alone without background from PDF page
  */
@@ -622,8 +663,10 @@ export async function parsePdfDatasheet(file, brand) {
   const pdfDoc = await loadingTask.promise;
   const numPages = pdfDoc.numPages;
 
-  const fileNameBase = file.name.replace(/\.[^/.]+$/, '').trim();
+  // "XH4TM-60CQ (1).pdf" is a second download of XH4TM-60CQ
+  const fileNameBase = file.name.replace(/\.[^/.]+$/, '').replace(/\s+\(\d+\)$/, '').trim();
   const pagesData = [];
+  let textReader = null;
 
   // 1. Extract text and isolate clean product images without background from each page
   for (let pageNum = 1; pageNum <= Math.min(numPages, 20); pageNum++) {
@@ -641,7 +684,12 @@ export async function parsePdfDatasheet(file, brand) {
 
     // Sort descending by Y (top of page down to bottom)
     const sortedY = Array.from(lineMap.keys()).sort((a, b) => b - a);
-    const lines = sortedY.map(y => cleanText(lineMap.get(y).join(' '))).filter(Boolean);
+    let lines = sortedY.map(y => cleanText(lineMap.get(y).join(' '))).filter(Boolean);
+    const scanned = !lines.length;
+    if (scanned) {
+      textReader ||= await createTextReader();
+      lines = await readPageLines(textReader, page);
+    }
 
     // Isolate product image alone without any background
     const { image: pageImage, rendered } = await extractIsolatedProductImage(page);
@@ -651,9 +699,12 @@ export async function parsePdfDatasheet(file, brand) {
       lines,
       fullText: lines.join('\n'),
       pageImage,
-      rendered
+      rendered,
+      scanned
     });
   }
+  await textReader?.terminate();
+  const scanned = pagesData.every(page => page.scanned);
 
   // 2. Identify products in the extracted content
   const detectedProducts = [];
@@ -663,7 +714,8 @@ export async function parsePdfDatasheet(file, brand) {
     const clean = str.replace(/[^A-Za-z0-9\-_/()]/g, '');
     if (!/[0-9]/.test(clean) || !/[A-Za-z]/.test(clean)) return false;
     return /^(?:CO-|CO_|SIP|SHD|SNVR|SXVR|DS-|CP-|IPC-|NVR-|XVR-|HAC-|DH-|LK-|LM-|CCTV|CAM)/i.test(clean) ||
-           /^[A-Z]{2,4}[-_][A-Z0-9\-_()]{3,20}$/i.test(clean);
+           /^[A-Z]{2,4}[-_][A-Z0-9\-_()]{3,20}$/i.test(clean) ||
+           /^[A-Z]{1,3}\d[A-Z]{0,4}[-_]\d{2}[A-Z0-9]{0,8}$/i.test(clean);
   };
 
   const findExplicitModel = (lines, defaultName) => {
@@ -699,9 +751,14 @@ export async function parsePdfDatasheet(file, brand) {
     return '';
   };
 
+  // The Color On category names belong to Color On's catalogue only
+  const madeUpTitle = (model, resolution, category) =>
+    [model, '-', resolution, (brand || 'Color On') === 'Color On' ? category : '', 'Surveillance Hardware'].filter(Boolean).join(' ');
+
   // Helper to find the prominent "one line of the image / title"
   const findOneLineTitle = (lines, model, category, resolution) => {
     const isBrandOrHeader = (low) => 
+      /^[*•\-]/.test(low) ||
       low.includes('surveillance systems') ||
       low.includes('advanced surveillance') ||
       low.includes('company') ||
@@ -763,8 +820,8 @@ export async function parsePdfDatasheet(file, brand) {
       const fullText = lines.join('\n');
       const category = detectCategory(fullText, model);
       const specs = extractSpecsFromLines(lines, model);
-      const headline = findOneLineTitle(lines, model, category, specs.resolution);
-      const oneLineTitle = headline || `${model} - ${specs.resolution} ${category} Surveillance Hardware`;
+      const headline = scanned ? '' : findOneLineTitle(lines, model, category, specs.resolution);
+      const oneLineTitle = headline || madeUpTitle(model, specs.resolution, category);
       const imagePage = pages.find(page => page.pageImage);
       const pageImage = imagePage?.pageImage || '';
       const imageToUse = pageImage || autoDetectProductImage(model, category);
@@ -801,11 +858,12 @@ export async function parsePdfDatasheet(file, brand) {
   } else {
     const combinedLines = pagesData.flatMap(p => p.lines);
     const combinedText = combinedLines.join('\n');
-    const model = findExplicitModel(combinedLines, fileNameBase);
+    // A file named after its model is more reliable than a code read from a picture
+    const model = scanned && isModelCode(fileNameBase) ? fileNameBase : findExplicitModel(combinedLines, fileNameBase);
     const category = detectCategory(combinedText, model);
     const specs = extractSpecsFromLines(combinedLines, model);
-    const headline = findOneLineTitle(combinedLines, model, category, specs.resolution);
-    const oneLineTitle = headline || `${model} - ${specs.resolution} ${category} Surveillance Hardware`;
+    const headline = scanned ? '' : findOneLineTitle(combinedLines, model, category, specs.resolution);
+    const oneLineTitle = headline || madeUpTitle(model, specs.resolution, category);
     const primaryImage = pagesData[0]?.pageImage || '';
     const imageToUse = primaryImage || autoDetectProductImage(model, category);
     const code = resolveProductCode({ brand, model: model || fileNameBase, title: oneLineTitle, description: specs.description, category });
