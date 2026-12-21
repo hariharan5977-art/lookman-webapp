@@ -315,6 +315,49 @@ export function autoDetectProductImage(model = '', category = '') {
   return '/color_on_bullet_hd.png';
 }
 
+// Where the page draws an image, in PDF units; null when it is rotated or mirrored
+function imageRect(operatorList, imageName) {
+  const { OPS, Util } = pdfjsLib;
+  const stack = [];
+  let matrix = [1, 0, 0, 1, 0, 0];
+  for (let i = 0; i < operatorList.fnArray.length; i++) {
+    const fn = operatorList.fnArray[i];
+    const args = operatorList.argsArray[i];
+    if (fn === OPS.save) stack.push(matrix);
+    else if (fn === OPS.restore || fn === OPS.paintFormXObjectEnd) matrix = stack.pop() || matrix;
+    else if (fn === OPS.transform) matrix = Util.transform(matrix, args);
+    else if (fn === OPS.paintFormXObjectBegin) {
+      stack.push(matrix);
+      if (args[0]) matrix = Util.transform(matrix, args[0]);
+    } else if (args?.[0] === imageName) {
+      const [a, b, c, d, e, f] = matrix;
+      return a > 0 && d > 0 && Math.abs(b) < 1e-6 && Math.abs(c) < 1e-6 ? [e, f, e + a, f + d] : null;
+    }
+  }
+  return null;
+}
+
+// A datasheet can draw on top of the photo (the logo on a camera body), so take what the page
+// shows there and keep the photo's own transparency
+async function renderAsShown(page, rect, photo) {
+  const unit = page.getViewport({ scale: 1 });
+  const [x0, y0] = unit.convertToViewportPoint(rect[0], rect[1]);
+  const [x1, y1] = unit.convertToViewportPoint(rect[2], rect[3]);
+  const scale = photo.width / Math.abs(x1 - x0);
+  const canvas = document.createElement('canvas');
+  canvas.width = photo.width;
+  canvas.height = Math.round(Math.abs(y1 - y0) * scale);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  await page.render({
+    canvasContext: ctx,
+    viewport: page.getViewport({ scale, offsetX: -Math.min(x0, x1) * scale, offsetY: -Math.min(y0, y1) * scale }),
+    background: 'rgba(0,0,0,0)'
+  }).promise;
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
 /**
  * Extract isolated product camera image alone without background from PDF page
  */
@@ -349,7 +392,7 @@ async function extractIsolatedProductImage(page) {
           if (!isFullPage && !isTinyIcon) {
             const c = imgObjToCanvas(imgObj);
             if (c) {
-              candidateCanvases.push(c);
+              candidateCanvases.push({ canvas: c, name });
             }
           }
         }
@@ -357,9 +400,11 @@ async function extractIsolatedProductImage(page) {
 
       if (candidateCanvases.length > 0) {
         // Sort descending by area among legitimate camera candidates
-        candidateCanvases.sort((a, b) => (b.width * b.height) - (a.width * a.height));
-        for (const candidate of candidateCanvases) {
-          const isolated = removeImageBackgroundAndCrop(candidate, 38);
+        candidateCanvases.sort((a, b) => (b.canvas.width * b.canvas.height) - (a.canvas.width * a.canvas.height));
+        for (const { canvas, name } of candidateCanvases) {
+          const rect = page.rotate ? null : imageRect(operatorList, name);
+          const shown = rect ? await renderAsShown(page, rect, canvas) : canvas;
+          const isolated = removeImageBackgroundAndCrop(shown, 38);
           if (isolated) return { image: isolated };
         }
       }
