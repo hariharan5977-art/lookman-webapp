@@ -6,5 +6,6 @@ const router = express.Router();
 
 router.get('/', brandController.getBrands);
 router.post('/', requireAdmin, brandController.createBrand);
+router.put('/:id/categories', requireAdmin, brandController.updateCategories);
 
 module.exports = router;

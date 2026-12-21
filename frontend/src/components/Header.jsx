@@ -502,17 +502,45 @@ export default function Header({
                     {addedBrand.name}
                   </h3>
                   <p className="text-xs text-slate-600 leading-relaxed line-clamp-4 max-w-2xl whitespace-pre-line">{addedBrand.description}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {[...new Set(products.filter(p => brandOf(p) === addedBrand.name).map(p => p.category).filter(Boolean))].map(category => (
-                      <button
-                        key={category}
-                        onClick={() => handleBrandSelect(addedBrand.name, category)}
-                        className="text-[13px] font-heading font-bold px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:text-[#e73455] cursor-pointer"
-                      >
-                        {category}
-                      </button>
-                    ))}
-                  </div>
+                  {addedBrand.categories?.length ? (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-6 items-start">
+                      {addedBrand.categories.map(category => (
+                        <div key={category.name} className="space-y-2">
+                          <h4
+                            onClick={() => handleBrandSelect(addedBrand.name, category.name)}
+                            className="text-[13px] font-heading font-bold hero-title-gradient cursor-pointer tracking-tight inline-block hover:opacity-80 transition-opacity"
+                          >
+                            {category.name}
+                          </h4>
+                          <ul className="space-y-0.5 text-xs">
+                            {category.subcategories.map(sub => (
+                              <li key={sub}>
+                                <button
+                                  onClick={() => handleBrandSelect(addedBrand.name, `${category.name}>${sub}`)}
+                                  className="group relative flex items-center gap-1.5 w-full text-left px-2 py-1 rounded-lg transition-all hover:bg-white hover:shadow-xs hover:text-[#e73455] text-slate-600 cursor-pointer"
+                                >
+                                  <span className="w-[3px] h-3 rounded-full bg-[#e73455] opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                                  <span>{sub}</span>
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {[...new Set(products.filter(p => brandOf(p) === addedBrand.name).map(p => p.category).filter(Boolean))].map(category => (
+                        <button
+                          key={category}
+                          onClick={() => handleBrandSelect(addedBrand.name, category)}
+                          className="text-[13px] font-heading font-bold px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:text-[#e73455] cursor-pointer"
+                        >
+                          {category}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <button
                     onClick={() => handleBrandSelect(addedBrand.name)}
                     className="text-xs font-heading font-bold text-[#ea0004] hover:underline cursor-pointer"
@@ -676,14 +704,29 @@ export default function Header({
                 </div>
 
                 {brands.slice(1).map(brand => (
+                  <div key={brand.id} className="space-y-1.5">
                   <button
-                    key={brand.id}
                     onClick={() => handleBrandSelect(brand.name)}
                     className="w-full text-left p-2 rounded-lg bg-slate-50/80 hover:bg-rose-50/60 hover:text-[#ea0004] text-[12px] font-bold text-slate-700 flex items-center justify-between border border-slate-100 cursor-pointer"
                   >
                     <span className="truncate">{brand.name}</span>
                     <ChevronRight size={11} className="text-slate-400 shrink-0 ml-1" />
                   </button>
+                  {brand.categories?.length > 0 && (
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {brand.categories.map(category => (
+                        <button
+                          key={category.name}
+                          onClick={() => handleBrandSelect(brand.name, category.name)}
+                          className="text-left p-2 rounded-lg bg-slate-50/80 hover:bg-rose-50/60 hover:text-[#ea0004] text-[12px] font-medium text-slate-700 transition-colors flex items-center justify-between border border-slate-100 cursor-pointer"
+                        >
+                          <span className="truncate">{category.name}</span>
+                          <ChevronRight size={11} className="text-slate-400 shrink-0 ml-1" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  </div>
                 ))}
 
                 <div className="pt-1 flex items-center justify-between px-1">

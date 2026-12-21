@@ -13,6 +13,19 @@ export const DEFAULT_BRAND = {
 
 export const brandOf = (product) => product?.brand || DEFAULT_BRAND.name;
 
+export const sameName = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+
+// A brand's own category list; empty for Color On, whose taxonomy is built in
+export const categoriesOf = (brands, name) => brands.find(b => b.name === name)?.categories || [];
+
+// Where a product sits in that list: its own category, or the first one when it names none of them
+export function placeInBrand(list, product) {
+  const category = list.find(c => sameName(c.name, product.category)) || list[0];
+  const wanted = product.subcategory !== undefined ? [product.subcategory] : product.categories || [];
+  const subcategory = category.subcategories.find(s => wanted.some(w => sameName(w, s))) || '';
+  return { category: category.name, subcategory };
+}
+
 // Color On first, then every brand added from the admin panel
 export function useBrands() {
   const [added, setAdded] = useState([]);

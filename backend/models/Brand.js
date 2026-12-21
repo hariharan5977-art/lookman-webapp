@@ -12,7 +12,8 @@ if (!mongoose) {
     id: { type: String, required: true, unique: true, index: true },
     name: { type: String, required: true, trim: true },
     description: { type: String, required: true, trim: true },
-    logo: { type: String, default: '' }
+    logo: { type: String, default: '' },
+    categories: [{ _id: false, name: String, subcategories: [String] }]
   }, {
     timestamps: true
   });

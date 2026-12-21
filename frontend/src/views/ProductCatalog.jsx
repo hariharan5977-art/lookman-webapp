@@ -3,7 +3,7 @@ import { Search, X, ChevronRight, ChevronDown, Eye, Shield, Check, Download, Sha
 import ALL_LOOKMAN_PRODUCTS from '../models/allProducts.json';
 import { resolveProductCode, resolveProductName, downloadProductDatasheet } from '../controllers/productUtils';
 import { removeWhiteBackgroundFromImage } from '../controllers/imageTransparency';
-import { useBrands, brandOf, DEFAULT_BRAND } from '../controllers/brands';
+import { useBrands, brandOf, sameName, categoriesOf, DEFAULT_BRAND } from '../controllers/brands';
 
 // ─── LOOKMAN OFFICIAL CATEGORIES & SUB-FILTERS TAXONOMY (TVT INDIA PATTERN) ───
 const LOOKMAN_TAXONOMY = [
@@ -239,6 +239,18 @@ export default function ProductCatalog({
 }) {
   const brands = useBrands();
 
+  // A brand with its own categories replaces the built-in sidebar while it is selected
+  const brandCategories = brands.find(b => b.name === selectedBrand)?.categories;
+  const taxonomy = useMemo(() => (brandCategories?.length ? [
+    LOOKMAN_TAXONOMY[0],
+    ...brandCategories.map(c => ({
+      id: c.name,
+      name: c.name,
+      pillFilters: ['All'],
+      subcategories: c.subcategories.map(s => ({ id: s, name: `- ${s}`, filterKey: s }))
+    }))
+  ] : LOOKMAN_TAXONOMY), [brandCategories]);
+
   // Active State Management - Defaults to "All" or selectedCategory prop
   const [activeCategoryName, setActiveCategoryName] = useState(() => {
     if (selectedCategory && selectedCategory !== 'all') {
@@ -283,10 +295,21 @@ export default function ProductCatalog({
 
   // Sync when selectedCategory prop changes
   useEffect(() => {
-    if (selectedCategory && selectedCategory !== 'all') {
+    // Menu links may name a subcategory as "Category>Subcategory"
+    const [wantedCategory, wantedSub] = String(selectedCategory || '').split('>');
+    if (taxonomy !== LOOKMAN_TAXONOMY) {
+      const match = taxonomy.find(c => sameName(c.name, wantedCategory));
+      const sub = match?.subcategories.find(s => sameName(s.filterKey, wantedSub));
+      setActiveCategoryName(match?.name || 'All');
+      setActiveSubFilter(sub?.filterKey || 'all');
+      setActiveSubcategoryTitle(sub?.filterKey || '');
+      setActivePillFilter('All');
+      // Keep a product opened from its link: the brand's categories arrive after it
+      if (!selectedModel) setSelectedProductDetail(null);
+    } else if (selectedCategory && selectedCategory !== 'all') {
       const match = LOOKMAN_TAXONOMY.find(c => 
-        c.name.toLowerCase().includes(selectedCategory.toLowerCase()) || 
-        selectedCategory.toLowerCase().includes(c.name.toLowerCase())
+        c.name.toLowerCase().includes(wantedCategory.toLowerCase()) || 
+        wantedCategory.toLowerCase().includes(c.name.toLowerCase())
       );
       if (match) {
         setActiveCategoryName(match.name);
@@ -295,9 +318,9 @@ export default function ProductCatalog({
         setActivePillFilter(match.pillFilters[0] || 'All');
         setSelectedProductDetail(null);
       } else {
-        setActiveCategoryName(selectedCategory);
+        setActiveCategoryName(wantedCategory);
         setActiveSubFilter('all');
-        setActiveSubcategoryTitle(selectedCategory);
+        setActiveSubcategoryTitle(wantedCategory);
         setActivePillFilter('All');
         setSelectedProductDetail(null);
       }
@@ -308,7 +331,7 @@ export default function ProductCatalog({
       setActivePillFilter('All');
       setSelectedProductDetail(null);
     }
-  }, [selectedCategory]);
+  }, [selectedCategory, taxonomy]);
 
   // Combine fetched API products with baseline products, strictly excluding Secura serials & obsolete samples
   const allAvailableProducts = useMemo(() => {
@@ -397,8 +420,8 @@ export default function ProductCatalog({
 
   // Current Active Category Object
   const currentCategoryObj = useMemo(() => {
-    return LOOKMAN_TAXONOMY.find(c => c.name.toLowerCase() === activeCategoryName.toLowerCase()) || LOOKMAN_TAXONOMY[0];
-  }, [activeCategoryName]);
+    return taxonomy.find(c => c.name.toLowerCase() === activeCategoryName.toLowerCase()) || taxonomy[0];
+  }, [activeCategoryName, taxonomy]);
 
   // Filtered Products List - Comprehensive & Robust Category / Subcategory / Pill Matcher
   const displayedProducts = useMemo(() => {
@@ -415,6 +438,12 @@ export default function ProductCatalog({
       if (searchQuery.trim()) {
         const q = searchQuery.toUpperCase().trim();
         return pAllText.includes(q);
+      }
+
+      // A brand's own categories match by exact name, with none of the built-in guessing below
+      if (taxonomy !== LOOKMAN_TAXONOMY) {
+        const isIn = (name) => [p.category, ...(p.categories || [])].some(value => sameName(value, name));
+        return (activeCategoryName === 'All' || isIn(activeCategoryName)) && (activeSubFilter === 'all' || isIn(activeSubFilter));
       }
 
       // 2. Main Category Filter
@@ -485,7 +514,7 @@ export default function ProductCatalog({
 
       return true;
     });
-  }, [allAvailableProducts, activeCategoryName, activeSubFilter, activePillFilter, searchQuery, selectedBrand]);
+  }, [allAvailableProducts, activeCategoryName, activeSubFilter, activePillFilter, searchQuery, selectedBrand, taxonomy]);
 
   const handleOpenDetailView = (product) => {
     const code = resolveProductCode(product);
@@ -552,9 +581,9 @@ export default function ProductCatalog({
                 >
                   <div className="bg-[#f8fafd] px-4 py-2.5 text-xs font-heading font-bold text-[#101f46] flex items-center justify-between border-b border-slate-100">
                     <span>Select Category</span>
-                    <span className="text-[11px] font-medium text-slate-400">11 Categories</span>
+                    <span className="text-[11px] font-medium text-slate-400">{taxonomy.length} Categories</span>
                   </div>
-                  {LOOKMAN_TAXONOMY.map((cat) => {
+                  {taxonomy.map((cat) => {
                     const isActive = activeCategoryName.toLowerCase() === cat.name.toLowerCase();
                     const hasSubcategories = cat.subcategories && cat.subcategories.length > 0;
 
@@ -651,7 +680,7 @@ export default function ProductCatalog({
               <span>Category</span>
             </div>
             <div className="divide-y divide-slate-100">
-              {LOOKMAN_TAXONOMY.map((cat) => {
+              {taxonomy.map((cat) => {
                 const isActive = activeCategoryName.toLowerCase() === cat.name.toLowerCase();
                 const hasSubcategories = cat.subcategories && cat.subcategories.length > 0;
 

@@ -33,6 +33,30 @@ function validateBrand({ name, description, logo }, existing) {
 
 exports.validateBrand = validateBrand;
 
+// The site's menu routes these words to pages, so a category cannot use them
+const RESERVED = ['all', 'products', 'catalog', 'home', 'admin', 'solutions', 'brands', 'about', 'contact', 'calculator'];
+const goodName = (name) => name.length <= 60 && !name.includes('>');
+const repeats = (names) => new Set(names.map(n => n.toLowerCase())).size !== names.length;
+
+// Returns { categories } ready to store, or { error }
+function cleanCategories(input = []) {
+  if (!Array.isArray(input) || input.length > 30) return { error: 'A brand can have up to 30 categories.' };
+  const categories = input.map(c => ({
+    name: String(c?.name || '').trim(),
+    subcategories: (Array.isArray(c?.subcategories) ? c.subcategories : []).map(s => String(s).trim()).filter(Boolean)
+  }));
+  for (const c of categories) {
+    if (!c.name || !goodName(c.name)) return { error: 'Every category needs a name of up to 60 characters, without ">".' };
+    if (RESERVED.includes(c.name.toLowerCase())) return { error: `"${c.name}" is used by the website menu. Choose another category name.` };
+    if (c.subcategories.length > 30 || !c.subcategories.every(goodName)) return { error: `"${c.name}" allows up to 30 subcategories of up to 60 characters, without ">".` };
+    if (repeats(c.subcategories)) return { error: `"${c.name}" lists a subcategory twice.` };
+  }
+  if (repeats(categories.map(c => c.name))) return { error: 'A category is listed twice.' };
+  return { categories };
+}
+
+exports.cleanCategories = cleanCategories;
+
 exports.getBrands = async (req, res) => {
   res.json({ success: true, brands: await listBrands() });
 };
@@ -43,8 +67,10 @@ exports.createBrand = async (req, res) => {
     description: String(req.body.description || '').trim(),
     logo: String(req.body.logo || '')
   };
-  const error = validateBrand(brand, await listBrands());
+  const { categories, error: categoryError } = cleanCategories(req.body.categories);
+  const error = validateBrand(brand, await listBrands()) || categoryError;
   if (error) return res.status(400).json({ success: false, message: error });
+  brand.categories = categories;
   brand.id = brand.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
   if (isMongoConnected()) {
@@ -60,4 +86,25 @@ exports.createBrand = async (req, res) => {
   db.brands = [...(db.brands || []), brand];
   fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
   res.status(201).json({ success: true, brand });
+};
+
+exports.updateCategories = async (req, res) => {
+  const { categories, error } = cleanCategories(req.body.categories);
+  if (error) return res.status(400).json({ success: false, message: error });
+  const brand = (await listBrands()).find(b => b.id === req.params.id);
+  if (!brand) return res.status(404).json({ success: false, message: 'Brand not found.' });
+
+  if (isMongoConnected()) {
+    try {
+      await Brand.updateOne({ id: brand.id }, { $set: { categories } });
+    } catch (err) {
+      console.error('MongoDB brand update failed:', err.message);
+      return res.status(500).json({ success: false, message: 'Could not save the categories to the database.' });
+    }
+  }
+
+  const db = readDb();
+  db.brands = (db.brands || []).map(b => (b.id === brand.id ? { ...b, categories } : b));
+  fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+  res.json({ success: true, brand: { ...brand, categories } });
 };

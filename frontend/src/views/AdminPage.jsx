@@ -37,10 +37,16 @@ import {
   ExternalLink
 } from '../components/Icons';
 import { API_BASE, adminFetch } from '../controllers/api';
-import { useBrands, brandOf, DEFAULT_BRAND } from '../controllers/brands';
+import { useBrands, brandOf, sameName, categoriesOf, placeInBrand, DEFAULT_BRAND } from '../controllers/brands';
+import { BrandCategorySelect } from '../components/BrandCategories';
 import BrandPicker from '../components/BrandPicker';
 import ALL_LOOKMAN_PRODUCTS from '../models/allProducts.json';
 import { mergeCatalog, sameProduct } from '../controllers/catalogMerge';
+
+// Color On's categories are built in; an added brand uses its own list once it has one
+const BUILT_IN_CATEGORIES = ['HD IP Camera', 'PTZ Cameras', 'HD Analog Cameras', 'NVRS', 'Hybrid DVR', 'IP Camera', 'AI Product', 'Switch', 'Platform Product', 'Accessories', 'Intercom'];
+const BUILT_IN_LIST = BUILT_IN_CATEGORIES.map(name => ({ name, subcategories: [] }));
+const AUTO = { category: '', subcategory: '' };
 
 export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
   const [loginEmail, setLoginEmail] = useState('lookman@lookmanai.com');
@@ -59,7 +65,13 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
   const [productCategoryFilter, setProductCategoryFilter] = useState('all');
   const [productBrandFilter, setProductBrandFilter] = useState('all');
   const [importBrand, setImportBrand] = useState(DEFAULT_BRAND.name);
+  const [importPlace, setImportPlace] = useState(AUTO);
   const brands = useBrands();
+  // A row's own dropdown wins, then the category chosen for the whole upload, then what the file says
+  const rowPlace = (row) => {
+    const choice = row.pick || (importPlace.category ? importPlace : null);
+    return choice ? { ...row, ...choice, categoryPicked: true } : row;
+  };
 
   // ── DATASHEET BATCH UPLOAD STATE (REPLACES SINGLE PRODUCT TECHNIQUE) ──
   const [datasheetFile, setDatasheetFile] = useState(null);
@@ -922,18 +934,31 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
     setIsImporting(true);
 
     const timestamp = Date.now();
-    const formattedProducts = parsedProducts.map((p, idx) => {
+    const formattedProducts = parsedProducts.map((parsed, idx) => {
+      const p = rowPlace(parsed);
       const code = resolveProductCode({ ...p, brand: importBrand });
       const name = resolveProductName(p);
       const driveLink = p.driveLink || '';
       const directDownload = driveLink ? getGoogleDriveDirectDownloadUrl(driveLink) : (p.datasheetPdf || '');
+      let category = p.category;
+      let categories = [p.category];
+      let filledIn = p.filledIn || [];
+      const list = categoriesOf(brands, importBrand);
+      if (list.length) {
+        const place = placeInBrand(list, p);
+        category = place.category;
+        categories = [place.category, place.subcategory].filter(Boolean);
+        // Update mode changes the stored category only when it was picked here or named by the file
+        if (!p.categoryPicked && !list.some(c => sameName(c.name, p.category))) filledIn = [...filledIn, 'category'];
+      }
+      if (p.categoryPicked) filledIn = filledIn.filter(key => key !== 'category');
       return {
         id: 'prod_' + timestamp + '_' + idx,
         name: name,
         model: code,
         productCode: code,
         filledIn: [
-          ...(p.filledIn || []),
+          ...filledIn,
           ...(p.title ? [] : ['title']),
           // a page snapshot never replaces a stored photo; a picture picked in the preview does
           ...(p.image && p.image === p.renderedImage ? ['image'] : [])
@@ -941,8 +966,8 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
         title: p.title || `${name} surveillance hardware from Lookman.`,
         brand: importBrand,
         slug: code.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-        category: p.category,
-        categories: [p.category],
+        category,
+        categories,
         description: p.description,
         fullText: p.fullText || '',
         // Never give another brand's product a Color On picture
@@ -1100,6 +1125,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
       brand: brandOf(product),
       title: product.title || `${name} surveillance hardware from Lookman.`,
       category: typeof product.category === 'string' ? product.category : 'HD Analog Cameras',
+      categories: product.categories || [],
       resolution: product.specs?.resolution || '1080P Full HD',
       sensor: product.specs?.sensor || '1/2.8" Progressive Scan CMOS',
       nightVision: product.specs?.nightVision || 'Smart IR Night Vision 30m',
@@ -1141,6 +1167,14 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
         casing: editingProductModal.casing
       }
     };
+
+    const list = categoriesOf(brands, updated.brand);
+    if (list.length) {
+      const place = placeInBrand(list, updated);
+      updated.category = place.category;
+      updated.categories = [place.category, place.subcategory].filter(Boolean);
+      delete updated.subcategory;
+    }
 
     // 1. Update in backend DB. A failed save must be reported: visitors only see what the database holds
     try {
@@ -1202,7 +1236,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
             productCode: extracted?.model || prev.productCode || prev.model,
             name: extracted?.name || extracted?.model || prev.name,
             title: extracted?.title || prev.title,
-            category: extracted?.category || prev.category,
+            category: categoriesOf(brands, prev.brand).length ? prev.category : (extracted?.category || prev.category),
             image: cleanPdfImage || prev.image,
             resolution: extracted?.resolution || prev.resolution,
             sensor: extracted?.sensor || prev.sensor,
@@ -1626,6 +1660,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                   <option value="PTZ">PTZ</option>
                   <option value="NVR">NVR</option>
                   <option value="XVR">XVR</option>
+                  {[...new Set(brands.flatMap(b => (b.categories || []).map(c => c.name)))].map(name => <option key={name} value={name}>{name}</option>)}
                 </select>
 
                 <button 
@@ -1766,6 +1801,8 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
               value={importBrand}
               onChange={(brand) => {
                 setImportBrand(brand);
+                setImportPlace(AUTO);
+                setParsedProducts(prev => prev.map(({ pick, ...row }) => row));
                 // Product codes are read per brand, so a parsed preview has to be read again
                 if (parsedProducts.length > 0) {
                   setParsedProducts([]);
@@ -1774,6 +1811,20 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                 }
               }}
             />
+            <div className="bg-white p-4 rounded-2xl border border-gray-200 text-xs flex flex-wrap items-start gap-3">
+              <span className="font-bold text-slate-700 py-2">Upload into category</span>
+              <div className="min-w-48">
+                <BrandCategorySelect
+                  list={categoriesOf(brands, importBrand).length ? categoriesOf(brands, importBrand) : BUILT_IN_LIST}
+                  auto="Automatic (from the file)"
+                  value={importPlace}
+                  onChange={(place) => {
+                    setImportPlace(place);
+                    setParsedProducts(prev => prev.map(({ pick, ...row }) => row));
+                  }}
+                />
+              </div>
+            </div>
 
             {/* Optional Paste Text Box */}
             {showPasteBox && (
@@ -1952,7 +2003,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                       <span>{parsedProducts.length} Products Detected</span>
                     </span>
                     <span className="text-xs font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-3 py-1 rounded-full">
-                      {new Set(parsedProducts.map(p => p.category)).size} Unique Categories
+                      {new Set(parsedProducts.map(p => rowPlace(p).category)).size} Unique Categories
                     </span>
                   </div>
 
@@ -2143,9 +2194,19 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                                     </div>
                                   </td>
                                   <td className="py-2.5 px-3">
-                                    <span className="text-[10px] font-bold text-[#ea0004] bg-red-50 border border-red-200 px-2 py-0.5 rounded">
-                                      {p.category}
-                                    </span>
+                                    {categoriesOf(brands, importBrand).length ? (
+                                      <div onClick={(e) => e.stopPropagation()} className="min-w-36">
+                                        <BrandCategorySelect
+                                          list={categoriesOf(brands, importBrand)}
+                                          value={placeInBrand(categoriesOf(brands, importBrand), rowPlace(p))}
+                                          onChange={(pick) => setParsedProducts(prev => prev.map(row => (row === p ? { ...row, pick } : row)))}
+                                        />
+                                      </div>
+                                    ) : (
+                                      <span className="text-[10px] font-bold text-[#ea0004] bg-red-50 border border-red-200 px-2 py-0.5 rounded">
+                                        {rowPlace(p).category}
+                                      </span>
+                                    )}
                                   </td>
                                   <td className="py-2.5 px-3 font-mono text-slate-600 text-[11px]">
                                     {p.resolution}
@@ -2225,7 +2286,9 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                           </div>
 
                           <span className="text-[10px] font-bold text-[#ea0004] bg-red-50 border border-red-200 px-2.5 py-0.5 rounded-full inline-block mb-1.5">
-                            {parsedProducts[previewRowIndex].category}
+                            {categoriesOf(brands, importBrand).length
+                              ? placeInBrand(categoriesOf(brands, importBrand), rowPlace(parsedProducts[previewRowIndex])).category
+                              : rowPlace(parsedProducts[previewRowIndex]).category}
                           </span>
 
                           <h3 className="font-heading text-sm font-bold text-[#162653] tracking-tight mb-1 truncate" title={resolveProductName(parsedProducts[previewRowIndex])}>
@@ -2486,25 +2549,24 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Category *</label>
-                  <select
-                    value={editingProductModal.category}
-                    onChange={(e) => setEditingProductModal({ ...editingProductModal, category: e.target.value })}
-                    className="w-full bg-slate-50 border border-gray-200 focus:border-[#ea0004] text-[#12182b] p-2.5 rounded-xl outline-none cursor-pointer"
-                  >
-                    <option value="HD IP Camera">HD IP Camera</option>
-                    <option value="PTZ Cameras">PTZ Cameras</option>
-                    <option value="HD Analog Cameras">HD Analog Cameras</option>
-                    <option value="NVRS">NVRS</option>
-                    <option value="Hybrid DVR">Hybrid DVR</option>
-                    <option value="IP Camera">IP Camera</option>
-                    <option value="AI Product">AI Product</option>
-                    <option value="Switch">Switch</option>
-                    <option value="Platform Product">Platform Product</option>
-                    <option value="Accessories">Accessories</option>
-                    {!['HD IP Camera', 'PTZ Cameras', 'HD Analog Cameras', 'NVRS', 'Hybrid DVR', 'IP Camera', 'AI Product', 'Switch', 'Platform Product', 'Accessories'].includes(editingProductModal.category) && (
-                      <option value={editingProductModal.category}>{editingProductModal.category}</option>
-                    )}
-                  </select>
+                  {categoriesOf(brands, editingProductModal.brand).length ? (
+                    <BrandCategorySelect
+                      list={categoriesOf(brands, editingProductModal.brand)}
+                      value={placeInBrand(categoriesOf(brands, editingProductModal.brand), editingProductModal)}
+                      onChange={(choice) => setEditingProductModal(prev => ({ ...prev, ...choice }))}
+                    />
+                  ) : (
+                    <select
+                      value={editingProductModal.category}
+                      onChange={(e) => setEditingProductModal({ ...editingProductModal, category: e.target.value })}
+                      className="w-full bg-slate-50 border border-gray-200 focus:border-[#ea0004] text-[#12182b] p-2.5 rounded-xl outline-none cursor-pointer"
+                    >
+                      {BUILT_IN_CATEGORIES.map(name => <option key={name} value={name}>{name}</option>)}
+                      {!BUILT_IN_CATEGORIES.includes(editingProductModal.category) && (
+                        <option value={editingProductModal.category}>{editingProductModal.category}</option>
+                      )}
+                    </select>
+                  )}
                 </div>
               </div>
 
