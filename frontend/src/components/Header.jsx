@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, Search, Menu, X, UserCheck, ChevronDown, ChevronRight } from './Icons';
-import { useBrands, DEFAULT_BRAND } from '../controllers/brands';
+import { useBrands, isBuiltInBrand, DEFAULT_BRAND, AUTOMATION_BRAND } from '../controllers/brands';
 
 // ─── BRAND-CATEGORIZED LOOKMAN PRODUCTS TAXONOMY ───
 const BRAND_MEGA_CATALOG = {
@@ -99,12 +99,6 @@ const BRAND_MEGA_CATALOG = {
   }
 };
 
-// Automation sits apart from the camera brands: its links open the category for every brand
-const AUTOMATION_MENU = {
-  title: 'Automation',
-  items: [{ name: 'Home Automation', categoryKey: 'Home Automation' }]
-};
-
 // ─── EXACT TVT INDIA SOLUTIONS TAXONOMY ───
 const TVT_SOLUTIONS_MENU = [
   { id: 'school', title: 'School', desc: 'Campus Perimeter & Classroom AI Safety' },
@@ -128,7 +122,9 @@ export default function Header({
   user,
   isDarkSlide = true
 }) {
-  const brands = useBrands();
+  // Automation has its own card, so the camera menu lists the other brands
+  const brands = useBrands().filter(b => b.id !== AUTOMATION_BRAND.id);
+  const addedBrands = brands.filter(b => !isBuiltInBrand(b));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileProductsOpen, setMobileProductsOpen] = useState(false);
   const [mobileSolutionsOpen, setMobileSolutionsOpen] = useState(false);
@@ -140,7 +136,7 @@ export default function Header({
   const [shineKey, setShineKey] = useState(0);
 
   const currentBrandData = BRAND_MEGA_CATALOG[activeMegaBrand] || BRAND_MEGA_CATALOG['color-on'];
-  const addedBrand = brands.slice(1).find(b => b.id === activeMegaBrand);
+  const addedBrand = addedBrands.find(b => b.id === activeMegaBrand);
 
   useEffect(() => {
     let timeoutId;
@@ -173,12 +169,6 @@ export default function Header({
   const handleProductSelect = (catKey, subKey) => {
     setMegaMenuOpen(false);
     onSelectCategory(catKey, DEFAULT_BRAND.name);
-  };
-
-  const handleAutomationSelect = (categoryKey) => {
-    setMegaMenuOpen(false);
-    setMobileMenuOpen(false);
-    onSelectCategory(categoryKey);
   };
 
   const handleBrandSelect = (name, category = 'all') => {
@@ -435,17 +425,18 @@ export default function Header({
       {/* ── 1. PRODUCTS MEGA DROPDOWN BOX (SIDE-BY-SIDE BRANDS & PRODUCTS) ── */}
       {megaMenuOpen && (
         <div
-          className="absolute top-full left-1/2 -translate-x-1/2 w-full max-w-[1220px] px-4 sm:px-6 z-[100] animate-in fade-in duration-150 pointer-events-auto mt-1"
+          className="absolute top-full left-1/2 -translate-x-1/2 w-full max-w-[1460px] px-4 sm:px-6 z-[100] animate-in fade-in duration-150 pointer-events-auto mt-1"
           onMouseEnter={() => setMegaMenuOpen(true)}
           onMouseLeave={() => {
             setMegaMenuOpen(false);
             setActiveMegaBrand('color-on');
           }}
         >
-          <div className="bg-[#f8f9fa] border border-slate-200/90 shadow-2xl rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row gap-6 items-stretch">
+          <div className="flex flex-col xl:flex-row gap-4 items-stretch xl:items-start">
+          <div className="flex-1 min-w-0 bg-[#f8f9fa] border border-slate-200/90 shadow-2xl rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row gap-6 items-stretch">
 
             {/* ── LEFT SIDEBAR: BRANDS LIST ── */}
-            <div className="w-full md:w-56 lg:w-60 shrink-0 border-b md:border-b-0 md:border-r border-slate-200/80 pb-4 md:pb-0 md:pr-4 flex flex-col gap-2">
+            <div className="w-full md:w-56 lg:w-60 xl:w-48 2xl:w-60 shrink-0 border-b md:border-b-0 md:border-r border-slate-200/80 pb-4 md:pb-0 md:pr-4 flex flex-col gap-2">
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 pb-1 text-left">
                 Surveillance Brands
               </div>
@@ -565,7 +556,7 @@ export default function Header({
               {/* Brand Categories Grids */}
               <div className="space-y-6">
                 {currentBrandData.rows.map((row, rIdx) => (
-                  <div key={rIdx} className="grid grid-cols-2 md:grid-cols-4 gap-6 text-left items-start">
+                  <div key={rIdx} className="grid grid-cols-2 md:grid-cols-4 gap-6 xl:gap-x-4 2xl:gap-x-6 text-left items-start">
                     {row.map((sec) => (
                       <div key={sec.title} className="space-y-2">
                         <h4
@@ -598,28 +589,34 @@ export default function Header({
               </div>
               </>)}
 
-              {/* Automation */}
-              <div className="mt-6 pt-5 border-t border-slate-200/70 text-left space-y-2">
-                <h4 className="text-[13px] font-heading font-bold hero-title-gradient tracking-tight inline-block">
-                  {AUTOMATION_MENU.title}
-                </h4>
-                <ul className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-0.5 text-xs">
-                  {AUTOMATION_MENU.items.map((item) => (
-                    <li key={item.categoryKey}>
-                      <button
-                        onClick={() => handleAutomationSelect(item.categoryKey)}
-                        className="group relative flex items-center gap-1.5 w-full text-left px-2 py-1 rounded-lg transition-all hover:bg-white hover:shadow-xs hover:text-[#e73455] text-slate-600 cursor-pointer"
-                      >
-                        <span className="w-[3px] h-3 rounded-full bg-[#e73455] opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-                        <span className="whitespace-nowrap">{item.name}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
             </div>
 
+          </div>
+
+          {/* ── AUTOMATION: A SEPARATE CARD NEXT TO THE CAMERA PRODUCTS ── */}
+          <div className="xl:w-52 shrink-0 bg-[#f8f9fa] border border-slate-200/90 shadow-2xl rounded-2xl p-5 sm:p-6 text-left">
+            <h3 className="pb-3 mb-3 border-b border-slate-200/70">
+              <button
+                onClick={() => handleBrandSelect(AUTOMATION_BRAND.name)}
+                className="text-sm sm:text-[15px] font-heading font-bold hero-title-gradient cursor-pointer hover:opacity-80 transition-opacity"
+              >
+                {AUTOMATION_BRAND.name}
+              </button>
+            </h3>
+            <ul className="space-y-0.5 text-xs">
+              {AUTOMATION_BRAND.categories.map(category => (
+                <li key={category.name}>
+                  <button
+                    onClick={() => handleBrandSelect(AUTOMATION_BRAND.name, category.name)}
+                    className="group relative flex items-center gap-1.5 w-full text-left px-2 py-1 rounded-lg transition-all hover:bg-white hover:shadow-xs hover:text-[#e73455] text-slate-600 cursor-pointer"
+                  >
+                    <span className="w-[3px] h-3 rounded-full bg-[#e73455] opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                    <span>{category.name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
           </div>
         </div>
       )}
@@ -722,7 +719,7 @@ export default function Header({
                   ))}
                 </div>
 
-                {brands.slice(1).map(brand => (
+                {addedBrands.map(brand => (
                   <div key={brand.id} className="space-y-1.5">
                   <button
                     onClick={() => handleBrandSelect(brand.name)}
@@ -748,21 +745,24 @@ export default function Header({
                   </div>
                 ))}
 
-                {/* Automation */}
-                <div className="space-y-1.5">
-                  <div className="px-1 text-[12px] font-heading font-bold text-[#ea0004]">{AUTOMATION_MENU.title}</div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {AUTOMATION_MENU.items.map((item) => (
-                      <button
-                        key={item.categoryKey}
-                        onClick={() => handleAutomationSelect(item.categoryKey)}
-                        className="text-left p-2 rounded-lg bg-slate-50/80 hover:bg-rose-50/60 hover:text-[#ea0004] text-[12px] font-medium text-slate-700 transition-colors flex items-center justify-between border border-slate-100 cursor-pointer"
-                      >
-                        <span className="truncate">{item.name}</span>
-                        <ChevronRight size={11} className="text-slate-400 shrink-0 ml-1" />
-                      </button>
-                    ))}
-                  </div>
+                {/* Automation: a card of its own */}
+                <div className="p-2.5 rounded-xl border border-rose-100 bg-white shadow-sm space-y-1.5">
+                  <button
+                    onClick={() => handleBrandSelect(AUTOMATION_BRAND.name)}
+                    className="px-1 text-[13px] font-heading font-bold hero-title-gradient cursor-pointer"
+                  >
+                    {AUTOMATION_BRAND.name}
+                  </button>
+                  {AUTOMATION_BRAND.categories.map(category => (
+                    <button
+                      key={category.name}
+                      onClick={() => handleBrandSelect(AUTOMATION_BRAND.name, category.name)}
+                      className="w-full text-left p-2 rounded-lg bg-slate-50/80 hover:bg-rose-50/60 hover:text-[#ea0004] text-[12px] font-medium text-slate-700 transition-colors flex items-center justify-between border border-slate-100 cursor-pointer"
+                    >
+                      <span className="truncate">{category.name}</span>
+                      <ChevronRight size={11} className="text-slate-400 shrink-0 ml-1" />
+                    </button>
+                  ))}
                 </div>
 
                 <div className="pt-1 flex items-center justify-between px-1">

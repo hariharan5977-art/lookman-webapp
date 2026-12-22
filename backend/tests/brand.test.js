@@ -10,6 +10,7 @@ test('validateBrand', () => {
   assert.strictEqual(validateBrand(ok, []), '');
   assert.match(validateBrand(ok, [{ name: 'test-vision' }]), /already exists/);
   assert.match(validateBrand({ ...ok, name: 'color on' }, []), /already exists/);
+  assert.match(validateBrand({ ...ok, name: 'Automation' }, []), /already exists/);
   assert.match(validateBrand({ ...ok, name: 'Secura' }, []), /hidden/);
   assert.match(validateBrand({ ...ok, name: '!!!' }, []), /name is required/);
   assert.match(validateBrand({ ...ok, description: '' }, []), /Description/);

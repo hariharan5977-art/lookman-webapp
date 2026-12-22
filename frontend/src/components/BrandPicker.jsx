@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { adminFetch } from '../controllers/api';
-import { DEFAULT_BRAND } from '../controllers/brands';
+import { isBuiltInBrand } from '../controllers/brands';
 import { CategoryEditor, toRows, fromRows } from './BrandCategories';
 
 const EMPTY = { name: '', description: '', logo: '', rows: [] };
@@ -12,7 +12,7 @@ export default function BrandPicker({ brands, value, onChange }) {
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const selected = brands.find(b => b.name === value && b.id !== DEFAULT_BRAND.id);
+  const selected = brands.find(b => b.name === value && !isBuiltInBrand(b));
 
   const pickLogo = (file) => {
     if (!file) return;

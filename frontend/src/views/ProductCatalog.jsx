@@ -3,7 +3,7 @@ import { Search, X, ChevronRight, ChevronDown, Eye, Shield, Check, Download, Sha
 import ALL_LOOKMAN_PRODUCTS from '../models/allProducts.json';
 import { resolveProductCode, resolveProductName, downloadProductDatasheet } from '../controllers/productUtils';
 import { removeWhiteBackgroundFromImage } from '../controllers/imageTransparency';
-import { useBrands, brandOf, sameName, categoriesOf, DEFAULT_BRAND } from '../controllers/brands';
+import { useBrands, brandOf, sameName, categoriesOf, DEFAULT_BRAND, AUTOMATION_BRAND } from '../controllers/brands';
 
 // ─── LOOKMAN OFFICIAL CATEGORIES & SUB-FILTERS TAXONOMY (TVT INDIA PATTERN) ───
 const LOOKMAN_TAXONOMY = [
@@ -118,22 +118,13 @@ const LOOKMAN_TAXONOMY = [
       { id: 'intercom-door', name: '- Villa Door Station', filterKey: 'all' },
     ],
     pillFilters: ['All', 'IP Intercom', 'Door Station']
-  },
-  {
-    id: 'home-automation',
-    name: 'Home Automation',
-    subcategories: [],
-    pillFilters: ['All']
   }
 ];
 
-// Camera pictures and camera spec defaults fit Color On's cameras only, not other brands or automation
-const usesCameraDefaults = (p) => brandOf(p) === DEFAULT_BRAND.name && !sameName(p?.category, 'Home Automation');
-
 function resolveProductImage(p) {
   if (!p) return '/color_on_bullet_hd.png';
-  // The cutout rules below are Color On camera pictures; everything else keeps its own
-  if (!usesCameraDefaults(p)) {
+  // The cutout rules below are Color On pictures; other brands keep their own
+  if (brandOf(p) !== DEFAULT_BRAND.name) {
     const own = p.image || p.rawImage || '';
     if (!own || own.startsWith('/color_on_')) return '/camera_unbranded.png';
     return /^(data:|blob:|https?:|\/)/.test(own) ? own : '/' + own.replace(/^\.?\//, '');
@@ -264,14 +255,15 @@ export default function ProductCatalog({
   const isAddedBrand = Boolean(selectedBrand) && selectedBrand !== DEFAULT_BRAND.name;
   const brandCategories = brands.find(b => b.name === selectedBrand)?.categories;
   const taxonomy = useMemo(() => (isAddedBrand ? [
-    LOOKMAN_TAXONOMY[0],
+    // Automation lists its one category alone, without an "All" above it
+    ...(selectedBrand === AUTOMATION_BRAND.name ? [] : [LOOKMAN_TAXONOMY[0]]),
     ...(brandCategories || []).map(c => ({
       id: c.name,
       name: c.name,
       pillFilters: ['All'],
       subcategories: c.subcategories.map(s => ({ id: s, name: `- ${s}`, filterKey: s }))
     }))
-  ] : LOOKMAN_TAXONOMY), [isAddedBrand, brandCategories]);
+  ] : LOOKMAN_TAXONOMY), [isAddedBrand, brandCategories, selectedBrand]);
 
   // Active State Management - Defaults to "All" or selectedCategory prop
   const [activeCategoryName, setActiveCategoryName] = useState(() => {
@@ -292,7 +284,7 @@ export default function ProductCatalog({
   // Full-Page Product Detail View State
   const [selectedProductDetail, setSelectedProductDetail] = useState(null);
   // Color On fills gaps with its standard values; another brand's page states only what is stored
-  const ownBrand = usesCameraDefaults(selectedProductDetail);
+  const ownBrand = brandOf(selectedProductDetail) === DEFAULT_BRAND.name;
   const spec = (key, standard) => selectedProductDetail.specs?.[key] || (ownBrand ? standard : '');
   const [detailTab, setDetailTab] = useState('intro'); // 'intro' | 'specs' | 'accessories' | 'downloads'
   const [selectedThumbnail, setSelectedThumbnail] = useState(0);
@@ -325,7 +317,7 @@ export default function ProductCatalog({
     if (taxonomy !== LOOKMAN_TAXONOMY) {
       const match = taxonomy.find(c => sameName(c.name, wantedCategory));
       const sub = match?.subcategories.find(s => sameName(s.filterKey, wantedSub));
-      setActiveCategoryName(match?.name || 'All');
+      setActiveCategoryName(match?.name || taxonomy[0].name);
       setActiveSubFilter(sub?.filterKey || 'all');
       setActiveSubcategoryTitle(sub?.filterKey || '');
       setActivePillFilter('All');
@@ -499,8 +491,6 @@ export default function ProductCatalog({
         matchCat = pAllText.includes('KEYBOARD') || pAllText.includes('MOUNT') || pAllText.includes('BRACKET') || pAllText.includes('POE') || pAllText.includes('ACCESSOR');
       } else if (activeCategoryName === 'Intercom') {
         matchCat = pAllText.includes('INTERCOM') || pAllText.includes('DOOR');
-      } else if (activeCategoryName === 'Home Automation') {
-        matchCat = false; // only products filed under it, which matched above
       } else {
         matchCat = true;
       }
@@ -1147,6 +1137,7 @@ export default function ProductCatalog({
                         setActiveSubcategoryTitle('All Products');
                         setActivePillFilter('All');
                         setSearchQuery('');
+                        if (selectedBrand) onSelectCategory('all');
                       }}
                       className="bg-gradient-to-r from-[#ea0004] to-[#6a0006] text-white text-xs font-heading font-bold px-6 py-2.5 rounded-full hover:shadow-md transition-all cursor-pointer"
                     >

@@ -22,6 +22,7 @@ import { API_BASE } from './controllers/api';
 import ALL_LOOKMAN_PRODUCTS from './models/allProducts.json';
 import { mergeCatalog } from './controllers/catalogMerge';
 import { resolveProductCode, resolveProductName } from './controllers/productUtils';
+import { AUTOMATION_BRAND } from './controllers/brands';
 import { trackPageView } from './controllers/gtm';
 
 // ── SPA BROWSER ROUTING & HISTORY SYNCHRONIZER ──
@@ -195,6 +196,7 @@ export default function App() {
         if (route.category) {
           setSelectedCategory(route.category);
         }
+        setSelectedBrand(route.brand || null);
         setSelectedProductModel(route.model || null);
         setViewMode('catalog');
       } else if (route.view === 'solutions') {
@@ -701,7 +703,11 @@ export default function App() {
               selectedCategory={selectedCategory}
               categoryVisit={categoryVisit}
               selectedBrand={selectedBrand}
-              onSelectBrand={(brand) => navigateTo('catalog', { category: selectedCategory, brand })}
+              onSelectBrand={(brand) => navigateTo('catalog', {
+                // Automation's category exists in no other brand
+                category: selectedBrand === AUTOMATION_BRAND.name ? 'All' : selectedCategory,
+                brand
+              })}
               selectedModel={selectedProductModel}
               onSelectModel={(model) => navigateTo('catalog', { category: selectedCategory, brand: selectedBrand, model })}
               onClearModel={() => {

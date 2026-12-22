@@ -11,6 +11,16 @@ export const DEFAULT_BRAND = {
   logo: '/color_on_logo.png'
 };
 
+// Automation is built in like Color On, but its only category is its own
+export const AUTOMATION_BRAND = {
+  id: 'automation',
+  name: 'Automation',
+  description: 'Home automation products for smart, connected living.',
+  categories: [{ name: 'Home Automation', subcategories: [] }]
+};
+
+export const isBuiltInBrand = (brand) => brand.id === DEFAULT_BRAND.id || brand.id === AUTOMATION_BRAND.id;
+
 export const brandOf = (product) => product?.brand || DEFAULT_BRAND.name;
 
 export const sameName = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
@@ -26,7 +36,7 @@ export function placeInBrand(list, product) {
   return { category: category.name, subcategory };
 }
 
-// Color On first, then every brand added from the admin panel
+// The built-in brands first, then every brand added from the admin panel
 export function useBrands() {
   const [added, setAdded] = useState([]);
 
@@ -40,5 +50,5 @@ export function useBrands() {
     return () => window.removeEventListener('lookman_brands_updated', load);
   }, []);
 
-  return [DEFAULT_BRAND, ...added];
+  return [DEFAULT_BRAND, AUTOMATION_BRAND, ...added.filter(b => !isBuiltInBrand(b))];
 }

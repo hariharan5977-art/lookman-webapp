@@ -27,7 +27,8 @@ function validateBrand({ name, description, logo }, existing) {
   if (logo && (!/^data:image\/[a-z+.-]+;base64,/.test(logo) || logo.length > 1000000)) return 'Logo must be an image under 700 KB.';
   // The site hides every Secura product, so such a brand would never show anything
   if (key === 'secura') return 'Secura products are hidden by the website, so this brand cannot be added.';
-  if (key === 'coloron' || existing.some(b => brandKey(b.name) === key)) return 'This brand already exists.';
+  // Color On and Automation are built into the website
+  if (key === 'coloron' || key === 'automation' || existing.some(b => brandKey(b.name) === key)) return 'This brand already exists.';
   return '';
 }
 
