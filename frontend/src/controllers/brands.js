@@ -11,15 +11,25 @@ export const DEFAULT_BRAND = {
   logo: '/color_on_logo.png'
 };
 
-// Automation is built in like Color On, but its only category is its own
-export const AUTOMATION_BRAND = {
-  id: 'automation',
-  name: 'Automation',
-  description: 'Home automation products for smart, connected living.',
-  categories: [{ name: 'Home Automation', subcategories: [] }]
+// Drix is built in like Color On; its categories follow the menu of drix.co.in
+export const DRIX_BRAND = {
+  id: 'drix',
+  name: 'Drix',
+  description: 'Drix Home Intelligence: made-in-India smart touch switches and complete home automation. Control lights, fans, curtains and appliances by switch, app or voice.',
+  logo: '/drix_logo.png',
+  categories: [
+    { name: 'Smart Switches', subcategories: ['D1 Series', 'D2 Series', 'D3 Series', 'D5 Series', 'Flex Switch'] },
+    { name: 'Modules', subcategories: [] },
+    { name: 'Sensors', subcategories: [] },
+    { name: 'Gateway', subcategories: [] },
+    { name: 'Door Locks', subcategories: [] },
+    { name: 'Breaker', subcategories: [] }
+  ]
 };
 
-export const isBuiltInBrand = (brand) => brand.id === DEFAULT_BRAND.id || brand.id === AUTOMATION_BRAND.id;
+const BUILT_IN = [DEFAULT_BRAND, DRIX_BRAND];
+
+export const isBuiltInBrand = (brand) => BUILT_IN.some(b => b.id === brand.id);
 
 export const brandOf = (product) => product?.brand || DEFAULT_BRAND.name;
 
@@ -50,5 +60,5 @@ export function useBrands() {
     return () => window.removeEventListener('lookman_brands_updated', load);
   }, []);
 
-  return [DEFAULT_BRAND, AUTOMATION_BRAND, ...added.filter(b => !isBuiltInBrand(b))];
+  return [...BUILT_IN, ...added.filter(b => !isBuiltInBrand(b))];
 }

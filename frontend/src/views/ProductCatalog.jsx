@@ -3,7 +3,7 @@ import { Search, X, ChevronRight, ChevronDown, Eye, Shield, Check, Download, Sha
 import ALL_LOOKMAN_PRODUCTS from '../models/allProducts.json';
 import { resolveProductCode, resolveProductName, downloadProductDatasheet } from '../controllers/productUtils';
 import { removeWhiteBackgroundFromImage } from '../controllers/imageTransparency';
-import { useBrands, brandOf, sameName, categoriesOf, DEFAULT_BRAND, AUTOMATION_BRAND } from '../controllers/brands';
+import { useBrands, brandOf, sameName, categoriesOf, DEFAULT_BRAND } from '../controllers/brands';
 
 // ─── LOOKMAN OFFICIAL CATEGORIES & SUB-FILTERS TAXONOMY (TVT INDIA PATTERN) ───
 const LOOKMAN_TAXONOMY = [
@@ -255,15 +255,14 @@ export default function ProductCatalog({
   const isAddedBrand = Boolean(selectedBrand) && selectedBrand !== DEFAULT_BRAND.name;
   const brandCategories = brands.find(b => b.name === selectedBrand)?.categories;
   const taxonomy = useMemo(() => (isAddedBrand ? [
-    // Automation lists its one category alone, without an "All" above it
-    ...(selectedBrand === AUTOMATION_BRAND.name ? [] : [LOOKMAN_TAXONOMY[0]]),
+    LOOKMAN_TAXONOMY[0],
     ...(brandCategories || []).map(c => ({
       id: c.name,
       name: c.name,
       pillFilters: ['All'],
       subcategories: c.subcategories.map(s => ({ id: s, name: `- ${s}`, filterKey: s }))
     }))
-  ] : LOOKMAN_TAXONOMY), [isAddedBrand, brandCategories, selectedBrand]);
+  ] : LOOKMAN_TAXONOMY), [isAddedBrand, brandCategories]);
 
   // Active State Management - Defaults to "All" or selectedCategory prop
   const [activeCategoryName, setActiveCategoryName] = useState(() => {

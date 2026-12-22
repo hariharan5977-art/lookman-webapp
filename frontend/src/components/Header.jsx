@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, Search, Menu, X, UserCheck, ChevronDown, ChevronRight } from './Icons';
-import { useBrands, isBuiltInBrand, DEFAULT_BRAND, AUTOMATION_BRAND } from '../controllers/brands';
+import { useBrands, isBuiltInBrand, DEFAULT_BRAND, DRIX_BRAND } from '../controllers/brands';
 
 // ─── BRAND-CATEGORIZED LOOKMAN PRODUCTS TAXONOMY ───
 const BRAND_MEGA_CATALOG = {
@@ -122,8 +122,8 @@ export default function Header({
   user,
   isDarkSlide = true
 }) {
-  // Automation has its own card, so the camera menu lists the other brands
-  const brands = useBrands().filter(b => b.id !== AUTOMATION_BRAND.id);
+  // Drix has its place in the Automation card, so the camera menu lists the other brands
+  const brands = useBrands().filter(b => b.id !== DRIX_BRAND.id);
   const addedBrands = brands.filter(b => !isBuiltInBrand(b));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileProductsOpen, setMobileProductsOpen] = useState(false);
@@ -593,21 +593,22 @@ export default function Header({
 
           </div>
 
-          {/* ── AUTOMATION: A SEPARATE CARD NEXT TO THE CAMERA PRODUCTS ── */}
+          {/* ── AUTOMATION: A SEPARATE CARD NEXT TO THE CAMERA PRODUCTS, HOLDING DRIX ── */}
           <div className="xl:w-52 shrink-0 bg-[#f8f9fa] border border-slate-200/90 shadow-2xl rounded-2xl p-5 sm:p-6 text-left">
             <h3 className="pb-3 mb-3 border-b border-slate-200/70">
-              <button
-                onClick={() => handleBrandSelect(AUTOMATION_BRAND.name)}
-                className="text-sm sm:text-[15px] font-heading font-bold hero-title-gradient cursor-pointer hover:opacity-80 transition-opacity"
-              >
-                {AUTOMATION_BRAND.name}
-              </button>
+              <span className="text-sm sm:text-[15px] font-heading font-bold hero-title-gradient">Automation</span>
             </h3>
+            <button
+              onClick={() => handleBrandSelect(DRIX_BRAND.name)}
+              className="block px-2 py-1 text-[13px] font-heading font-bold text-[#101f46] hover:text-[#e73455] transition-colors cursor-pointer"
+            >
+              {DRIX_BRAND.name}
+            </button>
             <ul className="space-y-0.5 text-xs">
-              {AUTOMATION_BRAND.categories.map(category => (
+              {DRIX_BRAND.categories.map(category => (
                 <li key={category.name}>
                   <button
-                    onClick={() => handleBrandSelect(AUTOMATION_BRAND.name, category.name)}
+                    onClick={() => handleBrandSelect(DRIX_BRAND.name, category.name)}
                     className="group relative flex items-center gap-1.5 w-full text-left px-2 py-1 rounded-lg transition-all hover:bg-white hover:shadow-xs hover:text-[#e73455] text-slate-600 cursor-pointer"
                   >
                     <span className="w-[3px] h-3 rounded-full bg-[#e73455] opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
@@ -745,24 +746,28 @@ export default function Header({
                   </div>
                 ))}
 
-                {/* Automation: a card of its own */}
+                {/* Automation: a card of its own, holding Drix */}
                 <div className="p-2.5 rounded-xl border border-rose-100 bg-white shadow-sm space-y-1.5">
+                  <div className="px-1 text-[13px] font-heading font-bold hero-title-gradient">Automation</div>
                   <button
-                    onClick={() => handleBrandSelect(AUTOMATION_BRAND.name)}
-                    className="px-1 text-[13px] font-heading font-bold hero-title-gradient cursor-pointer"
+                    onClick={() => handleBrandSelect(DRIX_BRAND.name)}
+                    className="w-full text-left p-2 rounded-lg bg-slate-50/80 hover:bg-rose-50/60 hover:text-[#ea0004] text-[12px] font-bold text-slate-700 flex items-center justify-between border border-slate-100 cursor-pointer"
                   >
-                    {AUTOMATION_BRAND.name}
+                    <span className="truncate">{DRIX_BRAND.name}</span>
+                    <ChevronRight size={11} className="text-slate-400 shrink-0 ml-1" />
                   </button>
-                  {AUTOMATION_BRAND.categories.map(category => (
-                    <button
-                      key={category.name}
-                      onClick={() => handleBrandSelect(AUTOMATION_BRAND.name, category.name)}
-                      className="w-full text-left p-2 rounded-lg bg-slate-50/80 hover:bg-rose-50/60 hover:text-[#ea0004] text-[12px] font-medium text-slate-700 transition-colors flex items-center justify-between border border-slate-100 cursor-pointer"
-                    >
-                      <span className="truncate">{category.name}</span>
-                      <ChevronRight size={11} className="text-slate-400 shrink-0 ml-1" />
-                    </button>
-                  ))}
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {DRIX_BRAND.categories.map(category => (
+                      <button
+                        key={category.name}
+                        onClick={() => handleBrandSelect(DRIX_BRAND.name, category.name)}
+                        className="text-left p-2 rounded-lg bg-slate-50/80 hover:bg-rose-50/60 hover:text-[#ea0004] text-[12px] font-medium text-slate-700 transition-colors flex items-center justify-between border border-slate-100 cursor-pointer"
+                      >
+                        <span className="truncate">{category.name}</span>
+                        <ChevronRight size={11} className="text-slate-400 shrink-0 ml-1" />
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="pt-1 flex items-center justify-between px-1">
