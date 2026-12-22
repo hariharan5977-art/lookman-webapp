@@ -99,6 +99,12 @@ const BRAND_MEGA_CATALOG = {
   }
 };
 
+// Automation sits apart from the camera brands: its links open the category for every brand
+const AUTOMATION_MENU = {
+  title: 'Automation',
+  items: [{ name: 'Home Automation', categoryKey: 'Home Automation' }]
+};
+
 // ─── EXACT TVT INDIA SOLUTIONS TAXONOMY ───
 const TVT_SOLUTIONS_MENU = [
   { id: 'school', title: 'School', desc: 'Campus Perimeter & Classroom AI Safety' },
@@ -167,6 +173,12 @@ export default function Header({
   const handleProductSelect = (catKey, subKey) => {
     setMegaMenuOpen(false);
     onSelectCategory(catKey, DEFAULT_BRAND.name);
+  };
+
+  const handleAutomationSelect = (categoryKey) => {
+    setMegaMenuOpen(false);
+    setMobileMenuOpen(false);
+    onSelectCategory(categoryKey);
   };
 
   const handleBrandSelect = (name, category = 'all') => {
@@ -586,6 +598,26 @@ export default function Header({
               </div>
               </>)}
 
+              {/* Automation */}
+              <div className="mt-6 pt-5 border-t border-slate-200/70 text-left space-y-2">
+                <h4 className="text-[13px] font-heading font-bold hero-title-gradient tracking-tight inline-block">
+                  {AUTOMATION_MENU.title}
+                </h4>
+                <ul className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-0.5 text-xs">
+                  {AUTOMATION_MENU.items.map((item) => (
+                    <li key={item.categoryKey}>
+                      <button
+                        onClick={() => handleAutomationSelect(item.categoryKey)}
+                        className="group relative flex items-center gap-1.5 w-full text-left px-2 py-1 rounded-lg transition-all hover:bg-white hover:shadow-xs hover:text-[#e73455] text-slate-600 cursor-pointer"
+                      >
+                        <span className="w-[3px] h-3 rounded-full bg-[#e73455] opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                        <span className="whitespace-nowrap">{item.name}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
             </div>
 
           </div>
@@ -715,6 +747,23 @@ export default function Header({
                   )}
                   </div>
                 ))}
+
+                {/* Automation */}
+                <div className="space-y-1.5">
+                  <div className="px-1 text-[12px] font-heading font-bold text-[#ea0004]">{AUTOMATION_MENU.title}</div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {AUTOMATION_MENU.items.map((item) => (
+                      <button
+                        key={item.categoryKey}
+                        onClick={() => handleAutomationSelect(item.categoryKey)}
+                        className="text-left p-2 rounded-lg bg-slate-50/80 hover:bg-rose-50/60 hover:text-[#ea0004] text-[12px] font-medium text-slate-700 transition-colors flex items-center justify-between border border-slate-100 cursor-pointer"
+                      >
+                        <span className="truncate">{item.name}</span>
+                        <ChevronRight size={11} className="text-slate-400 shrink-0 ml-1" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
                 <div className="pt-1 flex items-center justify-between px-1">
                   <button

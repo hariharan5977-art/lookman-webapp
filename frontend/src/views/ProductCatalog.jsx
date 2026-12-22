@@ -118,13 +118,22 @@ const LOOKMAN_TAXONOMY = [
       { id: 'intercom-door', name: '- Villa Door Station', filterKey: 'all' },
     ],
     pillFilters: ['All', 'IP Intercom', 'Door Station']
+  },
+  {
+    id: 'home-automation',
+    name: 'Home Automation',
+    subcategories: [],
+    pillFilters: ['All']
   }
 ];
 
+// Camera pictures and camera spec defaults fit Color On's cameras only, not other brands or automation
+const usesCameraDefaults = (p) => brandOf(p) === DEFAULT_BRAND.name && !sameName(p?.category, 'Home Automation');
+
 function resolveProductImage(p) {
   if (!p) return '/color_on_bullet_hd.png';
-  // The cutout rules below are Color On pictures; other brands keep their own
-  if (brandOf(p) !== DEFAULT_BRAND.name) {
+  // The cutout rules below are Color On camera pictures; everything else keeps its own
+  if (!usesCameraDefaults(p)) {
     const own = p.image || p.rawImage || '';
     if (!own || own.startsWith('/color_on_')) return '/camera_unbranded.png';
     return /^(data:|blob:|https?:|\/)/.test(own) ? own : '/' + own.replace(/^\.?\//, '');
@@ -242,6 +251,7 @@ export default function ProductCatalog({
   onSelectBrand,
   products = [], 
   selectedCategory, 
+  categoryVisit,
   selectedModel,
   onSelectModel,
   onClearModel,
@@ -282,7 +292,7 @@ export default function ProductCatalog({
   // Full-Page Product Detail View State
   const [selectedProductDetail, setSelectedProductDetail] = useState(null);
   // Color On fills gaps with its standard values; another brand's page states only what is stored
-  const ownBrand = brandOf(selectedProductDetail) === DEFAULT_BRAND.name;
+  const ownBrand = usesCameraDefaults(selectedProductDetail);
   const spec = (key, standard) => selectedProductDetail.specs?.[key] || (ownBrand ? standard : '');
   const [detailTab, setDetailTab] = useState('intro'); // 'intro' | 'specs' | 'accessories' | 'downloads'
   const [selectedThumbnail, setSelectedThumbnail] = useState(0);
@@ -346,7 +356,8 @@ export default function ProductCatalog({
       setActivePillFilter('All');
       setSelectedProductDetail(null);
     }
-  }, [selectedCategory, taxonomy]);
+    // categoryVisit re-applies a menu choice after another category was picked in the sidebar
+  }, [selectedCategory, taxonomy, categoryVisit]);
 
   // Combine fetched API products with baseline products, strictly excluding Secura serials & obsolete samples
   const allAvailableProducts = useMemo(() => {
@@ -488,6 +499,8 @@ export default function ProductCatalog({
         matchCat = pAllText.includes('KEYBOARD') || pAllText.includes('MOUNT') || pAllText.includes('BRACKET') || pAllText.includes('POE') || pAllText.includes('ACCESSOR');
       } else if (activeCategoryName === 'Intercom') {
         matchCat = pAllText.includes('INTERCOM') || pAllText.includes('DOOR');
+      } else if (activeCategoryName === 'Home Automation') {
+        matchCat = false; // only products filed under it, which matched above
       } else {
         matchCat = true;
       }

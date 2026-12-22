@@ -47,7 +47,7 @@ import { mergeCatalog, sameProduct } from '../controllers/catalogMerge';
 import { importBatches } from '../controllers/importBatches';
 
 // Color On's categories are built in; an added brand uses its own list once it has one
-const BUILT_IN_CATEGORIES = ['HD IP Camera', 'PTZ Cameras', 'HD Analog Cameras', 'NVRS', 'Hybrid DVR', 'IP Camera', 'AI Product', 'Switch', 'Platform Product', 'Accessories', 'Intercom'];
+const BUILT_IN_CATEGORIES = ['HD IP Camera', 'PTZ Cameras', 'HD Analog Cameras', 'NVRS', 'Hybrid DVR', 'IP Camera', 'AI Product', 'Switch', 'Platform Product', 'Accessories', 'Intercom', 'Home Automation'];
 const BUILT_IN_LIST = BUILT_IN_CATEGORIES.map(name => ({ name, subcategories: [] }));
 const AUTO = { category: '', subcategory: '' };
 
@@ -1704,7 +1704,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
                   className="py-2 px-3 bg-slate-50 border border-gray-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-[#ea0004] cursor-pointer"
                 >
                   <option value="all">All Categories</option>
-                  {(productBrandFilter === 'all' || productBrandFilter === DEFAULT_BRAND.name) && ['HD Camera', 'IP Camera', 'PTZ', 'NVR', 'XVR'].map(name => <option key={name} value={name}>{name}</option>)}
+                  {(productBrandFilter === 'all' || productBrandFilter === DEFAULT_BRAND.name) && ['HD Camera', 'IP Camera', 'PTZ', 'NVR', 'XVR', 'Home Automation'].map(name => <option key={name} value={name}>{name}</option>)}
                   {[...new Set(brands.filter(b => productBrandFilter === 'all' || b.name === productBrandFilter).flatMap(b => (b.categories || []).map(c => c.name)))].map(name => <option key={name} value={name}>{name}</option>)}
                 </select>
 

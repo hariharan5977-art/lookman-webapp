@@ -132,6 +132,9 @@ export default function App() {
     return 'all';
   });
 
+  // Counts menu choices, so choosing the same category again still opens it
+  const [categoryVisit, setCategoryVisit] = useState(0);
+
   const [selectedBrand, setSelectedBrand] = useState(() => (
     typeof window !== 'undefined' ? parseRouteFromHash().brand || null : null
   ));
@@ -518,6 +521,7 @@ export default function App() {
   };
 
   const handleCategorySelect = (cat, brand) => {
+    setCategoryVisit(n => n + 1);
     if (cat === 'home') {
       navigateTo('home');
     } else if (cat === 'all' || cat === 'products' || cat === 'catalog') {
@@ -695,6 +699,7 @@ export default function App() {
             <ProductCatalog
               products={products}
               selectedCategory={selectedCategory}
+              categoryVisit={categoryVisit}
               selectedBrand={selectedBrand}
               onSelectBrand={(brand) => navigateTo('catalog', { category: selectedCategory, brand })}
               selectedModel={selectedProductModel}
