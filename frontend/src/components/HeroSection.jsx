@@ -1,35 +1,29 @@
 import React, { useState, useEffect } from 'react';
 
-export default function HeroSection({ currentSlide: parentSlide, onSlideChange, onOpenContact }) {
+// slideCount: every picture in the slider, the built-in ones and the ones added in the admin
+export default function HeroSection({ currentSlide: parentSlide, slideCount = 4, onSlideChange, onOpenContact }) {
   const [internalSlide, setInternalSlide] = useState(0);
 
   const activeSlide = parentSlide !== undefined ? parentSlide : internalSlide;
 
-  const slides = [
-    { id: 1, capturedImg: "/hero_slide1_anpr.png" },
-    { id: 2, capturedImg: "/hero_slide2_makeinindia.png" },
-    { id: 3, capturedImg: "/hero_slide3_smartersecurity.png" },
-    { id: 4, capturedImg: "/hero_slide4_solar.png" },
-  ];
-
   useEffect(() => {
     if (parentSlide !== undefined) return;
     const timer = setInterval(() => {
-      setInternalSlide((prev) => (prev + 1) % slides.length);
+      setInternalSlide((prev) => (prev + 1) % slideCount);
     }, 3500);
     return () => clearInterval(timer);
-  }, [parentSlide, slides.length]);
+  }, [parentSlide, slideCount]);
 
   const handleDotClick = (dotIdx) => {
     let targetSlide = dotIdx;
-    if (slides.length === 4) {
+    if (slideCount === 4) {
       if (dotIdx === 0) targetSlide = 0;
       else if (dotIdx === 1) targetSlide = activeSlide === 1 ? 3 : 1;
       else if (dotIdx === 2) targetSlide = 2;
-    } else if (slides.length > 4) {
+    } else if (slideCount > 4) {
       if (dotIdx === 0) targetSlide = 0;
-      else if (dotIdx === 2) targetSlide = slides.length - 1;
-      else targetSlide = Math.floor(slides.length / 2);
+      else if (dotIdx === 2) targetSlide = slideCount - 1;
+      else targetSlide = Math.floor(slideCount / 2);
     }
     if (onSlideChange) {
       onSlideChange(targetSlide);
@@ -223,13 +217,13 @@ export default function HeroSection({ currentSlide: parentSlide, onSlideChange, 
           </svg>
           <div className="slider-dots">
             {[0, 1, 2].map((dotIdx) => {
-              const activeDot = slides.length <= 3
-                ? (activeSlide % slides.length)
-                : slides.length === 4
+              const activeDot = slideCount <= 3
+                ? (activeSlide % slideCount)
+                : slideCount === 4
                 ? [0, 1, 2, 1][activeSlide % 4]
                 : activeSlide === 0
                 ? 0
-                : activeSlide === slides.length - 1
+                : activeSlide === slideCount - 1
                 ? 2
                 : 1;
               const isActive = activeDot === dotIdx;

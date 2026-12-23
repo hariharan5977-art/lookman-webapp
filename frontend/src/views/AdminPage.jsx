@@ -1542,7 +1542,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
             style={activeTab === 'banners' ? { background: 'linear-gradient(90deg, #ea0004 0%, #6a0006 100%)' } : {}}
           >
             <Images size={15} />
-            <span>Home Banners</span>
+            <span>Hero Slider</span>
           </button>
         </div>
       </div>

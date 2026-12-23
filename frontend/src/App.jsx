@@ -16,13 +16,20 @@ import AboutUsPage from './views/AboutUsPage';
 import ContactPage from './views/ContactPage';
 import Footer from './components/Footer';
 import AchievementsStrip from './components/AchievementsStrip';
-import BannerSlider from './components/BannerSlider';
 import WhatsAppButton from './components/WhatsAppButton';
-import { API_BASE } from './controllers/api';
+import { API_BASE, bannerImage } from './controllers/api';
 import ALL_LOOKMAN_PRODUCTS from './models/allProducts.json';
 import { mergeCatalog } from './controllers/catalogMerge';
 import { resolveProductCode, resolveProductName } from './controllers/productUtils';
 import { trackPageView } from './controllers/gtm';
+
+// The sliding pictures built into the site (the pictures added in the admin follow them)
+const HERO_BGS = [
+  '/hero_slide1_anpr.png',
+  '/hero_slide2_makeinindia.png',
+  '/hero_slide3_smartersecurity.png',
+  '/hero_slide4_solar.png'
+];
 
 // ── SPA BROWSER ROUTING & HISTORY SYNCHRONIZER ──
 const parseRouteFromHash = (hashString) => {
@@ -161,20 +168,34 @@ export default function App() {
     const [user, setUser] = useState(null);
 
   const [heroBgIndex, setHeroBgIndex] = useState(0);
-  const heroBgs = [
-    '/hero_slide1_anpr.png',
-    '/hero_slide2_makeinindia.png',
-    '/hero_slide3_smartersecurity.png',
-    '/hero_slide4_solar.png'
+  // Pictures added in Admin > Hero Slider; they slide after the built-in ones
+  const [heroUploads, setHeroUploads] = useState([]);
+  const heroSlides = [
+    ...HERO_BGS.map(url => ({ url })),
+    ...heroUploads.map(b => ({ url: bannerImage(b.id), title: b.title }))
   ];
+  const slideCount = heroSlides.length;
+
+  // Read again each time the home page opens, so a picture added or deleted in the admin shows at once
+  useEffect(() => {
+    if (viewMode !== 'home') return;
+    fetch(`${API_BASE}/banners`)
+      .then(res => res.json())
+      .then(data => {
+        if (!Array.isArray(data.banners)) return;
+        setHeroUploads(data.banners);
+        setHeroBgIndex(i => (i < HERO_BGS.length + data.banners.length ? i : 0));
+      })
+      .catch(err => console.warn('Could not load the slider pictures:', err.message));
+  }, [viewMode]);
 
   useEffect(() => {
     if (viewMode !== 'home' || contactOpen || adminOpen) return;
     const timer = setInterval(() => {
-      setHeroBgIndex((prev) => (prev + 1) % heroBgs.length);
+      setHeroBgIndex((prev) => (prev + 1) % slideCount);
     }, 3500);
     return () => clearInterval(timer);
-  }, [viewMode, heroBgs.length, contactOpen, adminOpen]);
+  }, [viewMode, slideCount, contactOpen, adminOpen]);
 
   // ── COMPREHENSIVE BROWSER HISTORY (BACK/FORWARD ARROWS) ENGINE ──
   useEffect(() => {
@@ -561,9 +582,10 @@ export default function App() {
           {/* Hero image layer: Full-width edge-to-edge preserving aspect ratio & fade effect on zoom */}
           <div className="absolute inset-0 w-full pointer-events-none z-0 overflow-hidden hero-mask-layer">
             {viewMode === 'home' ? (
-              heroBgs.map((imgUrl, idx) => (
+              heroSlides.map(({ url: imgUrl, title }, idx) => (
                 <div
                   key={idx}
+                  {...(title ? { role: 'img', 'aria-label': title } : {})}
                   className={`absolute inset-0 w-full h-full hero-slide-bg transition-opacity duration-1000 ease-in-out ${
                     idx === heroBgIndex ? 'opacity-100' : 'opacity-0'
                   }`}
@@ -634,6 +656,7 @@ export default function App() {
             {viewMode === 'home' && (
               <HeroSection
                 currentSlide={heroBgIndex}
+                slideCount={slideCount}
                 onSlideChange={setHeroBgIndex}
                 onOpenContact={() => handleOpenQuoteWithDetails('')}
                 onExploreProducts={() => navigateTo('catalog')}
@@ -762,9 +785,6 @@ export default function App() {
         ) : (
           /* ORIGINAL COMPLETE HOMEPAGE FLOW */
           <>
-            {/* Banners added from the admin panel */}
-            <BannerSlider />
-
             {/* 0. Our Impact Achievements Strip (Body Component) */}
             <AchievementsStrip
               onOpenContact={() => handleOpenQuoteWithDetails('')}

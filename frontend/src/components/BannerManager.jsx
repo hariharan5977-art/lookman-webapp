@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ImagePlus, Trash2 } from 'lucide-react';
-import { API_BASE, adminFetch } from '../controllers/api';
-import { bannerImage } from './BannerSlider';
+import { API_BASE, adminFetch, bannerImage } from '../controllers/api';
 
-// Shrinks any picture to a banner-sized JPEG, so large photos can be uploaded as they are
+// Shrinks any picture to a slider-sized JPEG, so large photos can be uploaded as they are
 async function toBannerJpeg(file) {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, 1920 / bitmap.width, 1920 / bitmap.height);
@@ -27,7 +26,7 @@ export default function BannerManager() {
   const load = () => fetch(`${API_BASE}/banners`)
     .then(res => res.json())
     .then(data => setBanners(data.banners))
-    .catch(() => setError('Could not load the banners. Check that the server is running and up to date.'));
+    .catch(() => setError('Could not load the slider pictures. Check that the server is running and up to date.'));
 
   useEffect(() => { load(); }, []);
 
@@ -69,24 +68,24 @@ export default function BannerManager() {
   };
 
   const remove = (banner) => {
-    if (window.confirm('Delete this banner from the home page?')) send(`/banners/${banner.id}`, { method: 'DELETE' });
+    if (window.confirm('Delete this picture from the home page slider?')) send(`/banners/${banner.id}`, { method: 'DELETE' });
   };
 
   return (
     <div className="space-y-6">
       <form onSubmit={add} className="bg-white p-4 sm:p-6 rounded-2xl border border-gray-200 shadow-xs space-y-4">
         <div>
-          <h2 className="text-lg font-heading font-bold text-slate-900">Home page banners</h2>
-          <p className="text-xs text-slate-500">They slide on the home page in the order added. Wide pictures (1920 × 720) fill the space exactly.</p>
+          <h2 className="text-lg font-heading font-bold text-slate-900">Home page slider</h2>
+          <p className="text-xs text-slate-500">They join the sliding pictures at the top of the home page, after the built-in ones, in the order added. Use a wide picture the size of the built-in slides (2170 × 725). It fills the slide the same way: the menu bar sits over its top and it fades into the page at the bottom, so keep the important parts away from those edges.</p>
         </div>
 
         <label className="flex items-center justify-center gap-2 border-2 border-dashed border-gray-300 rounded-2xl p-4 cursor-pointer hover:border-[#ea0004] text-xs font-bold text-slate-600 focus-within:border-[#ea0004]">
           <ImagePlus size={16} />
-          <span>{image ? 'Choose a different picture' : 'Choose a banner picture'}</span>
+          <span>{image ? 'Choose a different picture' : 'Choose a slider picture'}</span>
           <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} className="sr-only" />
         </label>
 
-        {image && <img src={image} alt="Preview of the new banner" className="w-full max-w-2xl aspect-[8/3] object-contain bg-slate-100 rounded-xl" />}
+        {image && <img src={image} alt="Preview of the new slider picture" className="w-full max-w-2xl aspect-[2170/725] object-contain bg-slate-100 rounded-xl" />}
 
         <label className="block text-xs font-bold text-slate-700">
           Short description (optional, read aloud by screen readers)
@@ -96,17 +95,17 @@ export default function BannerManager() {
         {error && <p role="alert" className="text-xs font-bold text-red-600">{error}</p>}
 
         <button type="submit" disabled={!image || busy} className="px-5 py-2.5 rounded-xl text-white text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-default" style={{ background: 'linear-gradient(90deg, #ea0004 0%, #6a0006 100%)' }}>
-          {busy ? 'Please wait…' : 'Add banner'}
+          {busy ? 'Please wait…' : 'Add to slider'}
         </button>
       </form>
 
       {banners.length === 0 ? (
-        <p className="text-xs text-slate-500">No banners yet. The home page shows no banner area until you add one.</p>
+        <p className="text-xs text-slate-500">No pictures added yet. The home page slider shows only the built-in pictures.</p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {banners.map((banner, i) => (
             <li key={banner.id} className="bg-white rounded-2xl border border-gray-200 p-3 space-y-2">
-              <img src={bannerImage(banner.id)} alt={banner.title || `Banner ${i + 1}`} className="w-full aspect-[8/3] object-contain bg-slate-100 rounded-xl" />
+              <img src={bannerImage(banner.id)} alt={banner.title || `Slider picture ${i + 1}`} className="w-full aspect-[2170/725] object-contain bg-slate-100 rounded-xl" />
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-slate-700 truncate">{i + 1}. {banner.title || 'No description'}</span>
                 <button type="button" onClick={() => remove(banner)} disabled={busy} className="shrink-0 flex items-center gap-1 text-xs font-bold text-red-600 hover:bg-red-50 rounded-lg px-2 py-1 cursor-pointer">
