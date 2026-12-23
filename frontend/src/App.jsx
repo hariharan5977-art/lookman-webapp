@@ -25,10 +25,12 @@ import { trackPageView } from './controllers/gtm';
 
 // The sliding pictures built into the site (the pictures added in the admin follow them)
 const HERO_BGS = [
-  '/hero_slide1_anpr.png',
-  '/hero_slide2_makeinindia.png',
-  '/hero_slide3_smartersecurity.png',
-  '/hero_slide4_solar.png'
+  // its logos sit at the top edge, so it starts below the menu bar instead of behind it
+  { url: '/hero_slide0_mastel.png', belowBar: true },
+  { url: '/hero_slide1_anpr.png' },
+  { url: '/hero_slide2_makeinindia.png' },
+  { url: '/hero_slide3_smartersecurity.png' },
+  { url: '/hero_slide4_solar.png' }
 ];
 
 // ── SPA BROWSER ROUTING & HISTORY SYNCHRONIZER ──
@@ -171,7 +173,7 @@ export default function App() {
   // Pictures added in Admin > Hero Slider; they slide after the built-in ones
   const [heroUploads, setHeroUploads] = useState([]);
   const heroSlides = [
-    ...HERO_BGS.map(url => ({ url })),
+    ...HERO_BGS,
     ...heroUploads.map(b => ({ url: bannerImage(b.id), title: b.title }))
   ];
   const slideCount = heroSlides.length;
@@ -569,6 +571,17 @@ export default function App() {
     navigateTo('solutions', { solutionId: solId || 'school' });
   };
 
+  const renderHeroSlide = ({ url: imgUrl, title, belowBar }, idx) => (
+    <div
+      key={idx}
+      {...(title ? { role: 'img', 'aria-label': title } : {})}
+      className={`absolute inset-0 w-full h-full hero-slide-bg transition-opacity duration-1000 ease-in-out ${
+        belowBar ? 'hero-slide-below-bar ' : ''
+      }${idx === heroBgIndex ? 'opacity-100' : 'opacity-0'}`}
+      style={belowBar ? { '--slide-img': `url('${imgUrl}')` } : { backgroundImage: `url('${imgUrl}')` }}
+    />
+  );
+
   return (
     <div className="min-h-screen bg-white text-[#12182b] flex flex-col selection:bg-[#e73455] selection:text-white">
       {/* ── UNIFIED HEADER & HERO TOP BLOCK (MATCHING HOMEPAGE SPECIFICATION) ── */}
@@ -582,18 +595,7 @@ export default function App() {
           {/* Hero image layer: Full-width edge-to-edge preserving aspect ratio & fade effect on zoom */}
           <div className="absolute inset-0 w-full pointer-events-none z-0 overflow-hidden hero-mask-layer">
             {viewMode === 'home' ? (
-              heroSlides.map(({ url: imgUrl, title }, idx) => (
-                <div
-                  key={idx}
-                  {...(title ? { role: 'img', 'aria-label': title } : {})}
-                  className={`absolute inset-0 w-full h-full hero-slide-bg transition-opacity duration-1000 ease-in-out ${
-                    idx === heroBgIndex ? 'opacity-100' : 'opacity-0'
-                  }`}
-                  style={{
-                    backgroundImage: `url('${imgUrl}')`
-                  }}
-                />
-              ))
+              heroSlides.map(renderHeroSlide)
             ) : (
               <div
                 className="absolute inset-0 w-full h-full bg-cover transition-all duration-700"
