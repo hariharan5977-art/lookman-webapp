@@ -25,6 +25,7 @@ export default function HeroSection({ currentSlide: parentSlide, slideCount = 4,
       else if (dotIdx === 2) targetSlide = slideCount - 1;
       else targetSlide = Math.floor(slideCount / 2);
     }
+    targetSlide = Math.max(0, Math.min(targetSlide, slideCount - 1)); // the admin can hide slides, leaving fewer than 3
     if (onSlideChange) {
       onSlideChange(targetSlide);
     } else {
@@ -216,7 +217,7 @@ export default function HeroSection({ currentSlide: parentSlide, slideCount = 4,
             />
           </svg>
           <div className="slider-dots">
-            {[0, 1, 2].map((dotIdx) => {
+            {Array.from({ length: Math.min(slideCount, 3) }, (_, dotIdx) => dotIdx).map((dotIdx) => {
               const activeDot = slideCount <= 3
                 ? (activeSlide % slideCount)
                 : slideCount === 4

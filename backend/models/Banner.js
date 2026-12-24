@@ -10,6 +10,8 @@ if (!mongoose) {
 } else {
   const bannerSchema = new mongoose.Schema({
     id: { type: String, required: true, unique: true, index: true },
+    // Which page shows it. Pictures saved before this field existed belong to the home page.
+    page: { type: String, default: 'home' },
     title: { type: String, default: '' },
     image: { type: String, required: true }
   }, {

@@ -1,20 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ImagePlus, Trash2 } from 'lucide-react';
 import { API_BASE, adminFetch, bannerImage } from '../controllers/api';
-
-// Shrinks any picture to a slider-sized JPEG, so large photos can be uploaded as they are
-async function toBannerJpeg(file) {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1920 / bitmap.width, 1920 / bitmap.height);
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const context = canvas.getContext('2d');
-  context.fillStyle = '#fff'; // JPEG has no transparency
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/jpeg', 0.85);
-}
+import { toBannerJpeg } from '../controllers/imageFile';
 
 export default function BannerManager() {
   const [banners, setBanners] = useState([]);

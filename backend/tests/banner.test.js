@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 process.env.JWT_SECRET = 'test-only-secret';
 const app = require('../app');
-const { validateBanner } = require('../controllers/bannerController');
+const { validateBanner, PAGES } = require('../controllers/bannerController');
 
 test('validateBanner', () => {
   const ok = { title: '', image: 'data:image/jpeg;base64,AAAA' };
@@ -20,4 +20,13 @@ test('adding or deleting a banner needs an admin token', async (t) => {
   const url = `http://127.0.0.1:${server.address().port}/api/banners`;
   assert.strictEqual((await fetch(url, { method: 'POST' })).status, 401);
   assert.strictEqual((await fetch(`${url}/x`, { method: 'DELETE' })).status, 401);
+});
+
+test('banners are listed per page, and only for known pages', async (t) => {
+  const server = app.listen(0);
+  t.after(() => server.close());
+  const url = `http://127.0.0.1:${server.address().port}/api/banners`;
+  assert.deepStrictEqual(PAGES, ['home', 'catalog', 'solutions', 'brands', 'contact', 'about']);
+  assert.strictEqual((await fetch(`${url}?page=nope`)).status, 400);
+  for (const page of PAGES) assert.strictEqual((await fetch(`${url}?page=${page}`)).status, 200);
 });

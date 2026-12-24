@@ -36,12 +36,15 @@ import {
   Edit,
   ExternalLink
 } from '../components/Icons';
-import { Images } from 'lucide-react';
+import { Images, Type } from 'lucide-react';
 import { API_BASE, adminFetch } from '../controllers/api';
 import { useBrands, brandOf, sameName, categoriesOf, placeInBrand, DEFAULT_BRAND } from '../controllers/brands';
 import { BrandCategorySelect } from '../components/BrandCategories';
 import BrandPicker from '../components/BrandPicker';
 import BannerManager from '../components/BannerManager';
+import PageBannerManager from '../components/PageBannerManager';
+import BuiltInSlides from '../components/BuiltInSlides';
+import SiteTextManager from '../components/SiteTextManager';
 import ALL_LOOKMAN_PRODUCTS from '../models/allProducts.json';
 import { mergeCatalog, sameProduct } from '../controllers/catalogMerge';
 import { importBatches } from '../controllers/importBatches';
@@ -57,7 +60,7 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
 
-  const [activeTab, setActiveTab] = useState('inquiries'); // 'inquiries' | 'products' | 'add' | 'banners'
+  const [activeTab, setActiveTab] = useState('inquiries'); // 'inquiries' | 'products' | 'add' | 'banners' | 'texts'
   const [inquiries, setInquiries] = useState([]);
   const [productsList, setProductsList] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
@@ -1542,7 +1545,20 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
             style={activeTab === 'banners' ? { background: 'linear-gradient(90deg, #ea0004 0%, #6a0006 100%)' } : {}}
           >
             <Images size={15} />
-            <span>Hero Slider</span>
+            <span>Banners</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('texts')}
+            className={`px-4 py-2.5 rounded-xl font-heading font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shrink-0 ${
+              activeTab === 'texts'
+                ? 'text-white shadow-xs'
+                : 'bg-white text-slate-700 hover:text-[#ea0004] hover:bg-slate-50 border border-gray-200'
+            }`}
+            style={activeTab === 'texts' ? { background: 'linear-gradient(90deg, #ea0004 0%, #6a0006 100%)' } : {}}
+          >
+            <Type size={15} />
+            <span>Website Content</span>
           </button>
         </div>
       </div>
@@ -1560,7 +1576,14 @@ export default function AdminPage({ user, onLogin, onLogout, onBackToHome }) {
         {/* ══════════════════════════════════════════════════════════════════════
             TAB 1: CUSTOMER QUOTE INQUIRIES
             ══════════════════════════════════════════════════════════════════════ */}
-        {activeTab === 'banners' && <BannerManager />}
+        {activeTab === 'banners' && (
+          <div className="space-y-10">
+            <BannerManager />
+            <BuiltInSlides />
+            <PageBannerManager />
+          </div>
+        )}
+        {activeTab === 'texts' && <SiteTextManager onOpenSite={onBackToHome} />}
 
         {activeTab === 'inquiries' && (
           <div className="space-y-6">

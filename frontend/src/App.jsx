@@ -22,16 +22,11 @@ import ALL_LOOKMAN_PRODUCTS from './models/allProducts.json';
 import { mergeCatalog } from './controllers/catalogMerge';
 import { resolveProductCode, resolveProductName } from './controllers/productUtils';
 import { trackPageView } from './controllers/gtm';
-
-// The sliding pictures built into the site (the pictures added in the admin follow them)
-const HERO_BGS = [
-  // its logos sit at the top edge, so it starts below the menu bar instead of behind it
-  { url: '/hero_slide0_mastel.png', belowBar: true },
-  { url: '/hero_slide1_anpr.png' },
-  { url: '/hero_slide2_makeinindia.png' },
-  { url: '/hero_slide3_smartersecurity.png' },
-  { url: '/hero_slide4_solar.png' }
-];
+import { PAGE_BANNERS } from './controllers/pageBanners';
+import SiteEditor from './components/SiteEditor';
+import Sections, { Section } from './components/Sections';
+import { imageUrl, useSiteContent } from './controllers/siteContent';
+import { HERO_BGS, slideKey } from './controllers/heroSlides';
 
 // ── SPA BROWSER ROUTING & HISTORY SYNCHRONIZER ──
 const parseRouteFromHash = (hashString) => {
@@ -170,13 +165,21 @@ export default function App() {
     const [user, setUser] = useState(null);
 
   const [heroBgIndex, setHeroBgIndex] = useState(0);
-  // Pictures added in Admin > Hero Slider; they slide after the built-in ones
+  // The built-in pictures, minus the ones the admin hid and with the ones the admin replaced; the
+  // pictures added in Admin > Banners slide after them
   const [heroUploads, setHeroUploads] = useState([]);
+  const { images: replacedImages, layout } = useSiteContent();
   const heroSlides = [
-    ...HERO_BGS,
+    ...HERO_BGS
+      .filter(slide => !layout.hidden.includes(slideKey(slide.url)))
+      .map(slide => ({ ...slide, url: replacedImages.has(slide.url) ? imageUrl(replacedImages.get(slide.url)) : slide.url })),
     ...heroUploads.map(b => ({ url: bannerImage(b.id), title: b.title }))
   ];
   const slideCount = heroSlides.length;
+  // Hiding slides must not leave the slideshow on one that is gone
+  useEffect(() => {
+    setHeroBgIndex(i => (i < slideCount ? i : 0));
+  }, [slideCount]);
 
   // Read again each time the home page opens, so a picture added or deleted in the admin shows at once
   useEffect(() => {
@@ -191,8 +194,21 @@ export default function App() {
       .catch(err => console.warn('Could not load the slider pictures:', err.message));
   }, [viewMode]);
 
+  // The banner the admin set for each other page; until one is set (or loads) the page's own picture shows
+  const [pageBanners, setPageBanners] = useState({});
   useEffect(() => {
-    if (viewMode !== 'home' || contactOpen || adminOpen) return;
+    if (!PAGE_BANNERS.some(p => p.page === viewMode)) return;
+    fetch(`${API_BASE}/banners?page=${viewMode}`)
+      .then(res => res.json())
+      .then(data => {
+        // A server that predates page banners answers with the home slider pictures, which carry no page
+        if (Array.isArray(data.banners)) setPageBanners(prev => ({ ...prev, [viewMode]: data.banners.find(b => b.page === viewMode) || null }));
+      })
+      .catch(err => console.warn('Could not load the page banner:', err.message));
+  }, [viewMode]);
+
+  useEffect(() => {
+    if (viewMode !== 'home' || contactOpen || adminOpen || slideCount < 2) return; // nothing to rotate to (also avoids % 0)
     const timer = setInterval(() => {
       setHeroBgIndex((prev) => (prev + 1) % slideCount);
     }, 3500);
@@ -601,17 +617,9 @@ export default function App() {
                 className="absolute inset-0 w-full h-full bg-cover transition-all duration-700"
                 style={{
                   backgroundImage: `url('${
-                    viewMode === 'catalog'
-                      ? '/products_showcase_hero_v3.png'
-                      : viewMode === 'solutions'
-                      ? '/solutions_consulting_hero_v3.webp'
-                      : viewMode === 'brands'
-                      ? '/brands_hero_bg.png'
-                      : viewMode === 'contact'
-                      ? '/contact_support_hero_v3.webp'
-                      : viewMode === 'about'
-                      ? '/about_corporate_hero.webp'
-                      : '/hero_slide1_anpr.png'
+                    pageBanners[viewMode]
+                      ? bannerImage(pageBanners[viewMode].id)
+                      : PAGE_BANNERS.find(p => p.page === viewMode)?.fallback || '/hero_slide1_anpr.png'
                   }')`,
                   backgroundPosition:
                     viewMode === 'contact'
@@ -786,33 +794,40 @@ export default function App() {
           </div>
         ) : (
           /* ORIGINAL COMPLETE HOMEPAGE FLOW */
-          <>
-            {/* 0. Our Impact Achievements Strip (Body Component) */}
-            <AchievementsStrip
-              onOpenContact={() => handleOpenQuoteWithDetails('')}
-            />
+          <Sections page="home">
+            <Section id="impact" label="Our Impact">
+              <AchievementsStrip
+                onOpenContact={() => handleOpenQuoteWithDetails('')}
+              />
+            </Section>
 
-            {/* 1. Trusted Security Solutions */}
-            <TrustedSecuritySolutions
-              onOpenQuoteWithDetails={handleOpenQuoteWithDetails}
-            />
+            <Section id="trusted" label="Trusted Security Solutions">
+              <TrustedSecuritySolutions
+                onOpenQuoteWithDetails={handleOpenQuoteWithDetails}
+              />
+            </Section>
 
-            {/* 2. Day & Night Vision Interactive Split Slider Mode */}
-            <DayNightSection
-              onOpenQuoteWithDetails={handleOpenQuoteWithDetails}
-            />
+            {/* Day & Night Vision Interactive Split Slider Mode */}
+            <Section id="day-night" label="Day & Night Vision">
+              <DayNightSection
+                onOpenQuoteWithDetails={handleOpenQuoteWithDetails}
+              />
+            </Section>
 
-            {/* 3. Smart Security Powerful Capabilities */}
-            <PowerfulCapabilities />
+            <Section id="capabilities" label="Powerful Capabilities">
+              <PowerfulCapabilities />
+            </Section>
 
-            {/* 4. 360° Action Camera Section */}
-            <ActionCamera360
-              onOpenQuoteWithDetails={handleOpenQuoteWithDetails}
-            />
+            <Section id="action-camera" label="360° Action Camera">
+              <ActionCamera360
+                onOpenQuoteWithDetails={handleOpenQuoteWithDetails}
+              />
+            </Section>
 
-            {/* 5. Customer Stories & Metrics */}
-            <CustomerStories />
-          </>
+            <Section id="stories" label="Customer Stories">
+              <CustomerStories />
+            </Section>
+          </Sections>
         )}
       </main>
 
@@ -833,6 +848,7 @@ export default function App() {
 
       {/* ── PERMANENT FLOATING WHATSAPP BUTTON (VISIBLE ON ALL PAGES) ── */}
       <WhatsAppButton />
+      <SiteEditor admin={Boolean(user)} enabled={viewMode !== 'admin'} />
     </div>
   );
 }

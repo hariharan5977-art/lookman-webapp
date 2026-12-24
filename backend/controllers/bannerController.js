@@ -6,6 +6,11 @@ const { isMongoConnected, writeLocalDb } = require('../config/db');
 
 const DB_PATH = path.join(__dirname, '../data/db.json');
 const MAX_BANNERS = 10;
+// The home page has a slider of up to MAX_BANNERS pictures; every other page has one banner picture
+const PAGES = ['home', 'catalog', 'solutions', 'brands', 'contact', 'about'];
+// Pictures saved before pages existed have no page and belong to the home page
+const pageFilter = (page) => (page === 'home' ? { $or: [{ page: 'home' }, { page: { $exists: false } }] } : { page });
+const isOnPage = (banner, page) => (banner.page || 'home') === page;
 // Raster images only: an SVG served from this site could run script
 const IMAGE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+=*)$/;
 
@@ -23,14 +28,19 @@ function validateBanner({ title, image }, count) {
 }
 
 exports.validateBanner = validateBanner;
+exports.PAGES = PAGES;
+exports.IMAGE = IMAGE;
 
 // The pictures are left out of the list; each one is fetched from its own address
 exports.getBanners = async (req, res) => {
+  const page = String(req.query.page || 'home');
+  if (!PAGES.includes(page)) return res.status(400).json({ success: false, message: 'Unknown page.' });
   try {
     const banners = isMongoConnected()
-      ? await Banner.find({}, 'id title').sort({ createdAt: 1 }).lean()
-      : readDb().banners || [];
-    res.json({ success: true, banners: banners.map(({ id, title }) => ({ id, title })) });
+      ? await Banner.find(pageFilter(page), 'id title').sort({ createdAt: 1 }).lean()
+      : (readDb().banners || []).filter(b => isOnPage(b, page));
+    // The page is repeated on each picture so a page can tell the answer is really about it
+    res.json({ success: true, banners: banners.map(({ id, title }) => ({ id, title, page })) });
   } catch (err) {
     console.error('Banner list failed:', err.message);
     res.status(500).json({ success: false, message: 'Could not load the banners.' });
@@ -56,17 +66,28 @@ exports.getBannerImage = async (req, res) => {
 exports.createBanner = async (req, res) => {
   const banner = {
     id: crypto.randomUUID(),
+    page: String(req.body.page || 'home'),
     title: String(req.body.title || '').trim(),
     image: String(req.body.image || '')
   };
+  if (!PAGES.includes(banner.page)) return res.status(400).json({ success: false, message: 'Unknown page.' });
+  // A page other than home shows one picture: a new one replaces the old
+  const replaces = banner.page !== 'home';
   try {
-    const count = isMongoConnected() ? await Banner.countDocuments() : (readDb().banners || []).length;
+    const count = replaces ? 0
+      : isMongoConnected() ? await Banner.countDocuments(pageFilter('home'))
+      : (readDb().banners || []).filter(b => isOnPage(b, 'home')).length;
     const error = validateBanner(banner, count);
     if (error) return res.status(400).json({ success: false, message: error });
 
-    if (isMongoConnected()) await Banner.create(banner);
-    else writeBanners([...(readDb().banners || []), banner]);
-    res.status(201).json({ success: true, banner: { id: banner.id, title: banner.title } });
+    if (isMongoConnected()) {
+      await Banner.create(banner);
+      if (replaces) await Banner.deleteMany({ page: banner.page, id: { $ne: banner.id } });
+    } else {
+      const kept = (readDb().banners || []).filter(b => !(replaces && isOnPage(b, banner.page)));
+      writeBanners([...kept, banner]);
+    }
+    res.status(201).json({ success: true, banner: { id: banner.id, page: banner.page, title: banner.title } });
   } catch (err) {
     console.error('Banner save failed:', err.message);
     res.status(500).json({ success: false, message: 'Could not save the banner.' });

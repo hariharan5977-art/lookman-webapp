@@ -32,6 +32,7 @@ import ConnectedSecurityNetwork from '../components/ConnectedSecurityNetwork';
 import IndiaDistributionMap from '../components/IndiaDistributionMap';
 import PorterDeliveryMap from '../components/PorterDeliveryMap';
 import useScrollReveal from '../controllers/useScrollReveal';
+import Sections, { Section } from '../components/Sections';
 
 // Smooth animated running counter matching lookman.xyz Divi number counters
 function RunningCounter({ target, suffix = '', duration = 2000 }) {
@@ -140,10 +141,12 @@ export default function AboutUsPage({ onOpenQuote, onSelectCategory }) {
 
   return (
     <div className="w-full bg-transparent font-body text-slate-800">
+      <Sections page="about">
 
       {/* ─────────────────────────────────────────────────────────────
           SECTION 1: HERO INTRODUCTION
       ───────────────────────────────────────────────────────────── */}
+      <Section id="intro" label="Introduction">
       <section className="w-full max-w-[2000px] mx-auto wide-2000-flush pt-4 pb-10 sm:pb-14 overflow-hidden">
         <div className="flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-14 xl:gap-20 w-full">
 
@@ -304,6 +307,7 @@ export default function AboutUsPage({ onOpenQuote, onSelectCategory }) {
 
         </div>
       </section>
+      </Section>
 
       {/* ─────────────────────────────────────────────────────────────
           SECTION 2 (moved up): WHY PROFESSIONALS TRUST LOOKMAN?
@@ -311,6 +315,7 @@ export default function AboutUsPage({ onOpenQuote, onSelectCategory }) {
           - Running counters and stats on the RIGHT
           - Full section background image
       ───────────────────────────────────────────────────────────── */}
+      <Section id="trust" label="Why Professionals Trust Lookman">
       <section
         ref={trustRef}
         className="w-full max-w-[2000px] mx-auto relative overflow-hidden"
@@ -388,11 +393,13 @@ export default function AboutUsPage({ onOpenQuote, onSelectCategory }) {
 
         </div>
       </section>
+      </Section>
 
       {/* ─────────────────────────────────────────────────────────────
           SECTION 3: CERTIFICATIONS WE HAVE DONE
           (Positioned below Why Professionals Trust Lookman)
       ───────────────────────────────────────────────────────────── */}
+      <Section id="certifications" label="Certifications">
       <section ref={certRef} className="w-full max-w-[2000px] mx-auto wide-2000-flush pt-6 sm:pt-8 pb-10 sm:pb-14 overflow-hidden">
         <div className={`w-full bg-transparent border-0 shadow-none text-left ${certVisible ? 'anim-card-slide-left' : 'opacity-0'}`}>
 
@@ -460,11 +467,13 @@ export default function AboutUsPage({ onOpenQuote, onSelectCategory }) {
 
         </div>
       </section>
+      </Section>
 
       {/* ─────────────────────────────────────────────────────────────
           SECTION 4: DISTRIBUTOR & DEALER NETWORK ACROSS INDIA
           Text content on the LEFT, authentic India Map on the RIGHT
       ───────────────────────────────────────────────────────────── */}
+      <Section id="network" label="Distributor Network">
       <section ref={networkRef} className="w-full max-w-[2000px] mx-auto pb-8 sm:pb-12 overflow-hidden">
         <div className={`w-full bg-[#f8f9fc] border-0 shadow-none rounded-none sm:rounded-2xl lg:rounded-3xl py-6 sm:py-8 lg:py-10 px-6 sm:px-10 lg:px-12 xl:px-14 text-left ${networkVisible ? 'anim-card-slide-left' : 'opacity-0'}`}>
 
@@ -545,6 +554,7 @@ export default function AboutUsPage({ onOpenQuote, onSelectCategory }) {
 
         </div>
       </section>
+      </Section>
 
       {/* ─────────────────────────────────────────────────────────────
           SECTION 5: CCTV INSTALLATION (END-TO-END SOLUTIONS & SERVICE)
@@ -553,6 +563,7 @@ export default function AboutUsPage({ onOpenQuote, onSelectCategory }) {
           Fully fitted 2000px, rounded-none (no border radius), wide 16:9 photo with right fade,
           and next-to-next points on the right
       ───────────────────────────────────────────────────────────── */}
+      <Section id="installation" label="CCTV Installation">
       <section ref={installRef} className="w-full max-w-[2000px] mx-auto pb-8 sm:pb-12 overflow-hidden">
         <div className={`w-full bg-[#f8f9fc] border-0 shadow-none rounded-none text-left relative overflow-hidden ${installVisible ? 'anim-card-slide-left' : 'opacity-0'}`}>
 
@@ -688,12 +699,14 @@ export default function AboutUsPage({ onOpenQuote, onSelectCategory }) {
 
         </div>
       </section>
+      </Section>
 
       {/* ─────────────────────────────────────────────────────────────
           SECTION 6: PORTER SERVICE DELIVERED ALL OVER INDIA
           Fully fitted 2000px, rounded-none (no border radius), wide 16:9 photo on the right with left fade,
           and contents & next-to-next points on the left
       ───────────────────────────────────────────────────────────── */}
+      <Section id="porter" label="Porter Delivery Service">
       <section ref={porterRef} className="w-full max-w-[2000px] mx-auto pb-14 sm:pb-20 overflow-hidden">
         <div className={`w-full bg-[#f8f9fc] border-0 shadow-none rounded-none text-left relative overflow-hidden ${porterVisible ? 'anim-card-slide-left' : 'opacity-0'}`}>
 
@@ -811,7 +824,9 @@ export default function AboutUsPage({ onOpenQuote, onSelectCategory }) {
 
         </div>
       </section>
+      </Section>
 
+      </Sections>
     </div>
   );
 }
